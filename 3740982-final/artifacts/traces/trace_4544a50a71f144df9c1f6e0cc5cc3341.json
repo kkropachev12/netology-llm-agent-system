@@ -1,0 +1,87 @@
+{
+  "id": "4544a50a71f144df9c1f6e0cc5cc3341",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:24:18.484789+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-27",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-27",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждаются PM-2026-03; оба ожидаемых факта отражены верно. Ссылка указывает на документ, подтверждающий связанные утверждения.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001967,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждаются PM-2026-03; оба ожидаемых факта отражены верно. Ссылка указывает на документ, подтверждающий связанные утверждения.\"}"
+  },
+  "observations": [
+    {
+      "id": "4544a50a71f144df",
+      "traceId": "4544a50a71f144df9c1f6e0cc5cc3341",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:24:18.484789+00:00",
+      "endTime": "2026-12-23T08:24:20.043242+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-27",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.5584529170009773,
+      "input": "Judge RAG-27",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждаются PM-2026-03; оба ожидаемых факта отражены верно. Ссылка указывает на документ, подтверждающий связанные утверждения.\"}"
+    },
+    {
+      "id": "d6095e4e5b8d424c",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:24:18.485172+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_fbceb5b1-7b68-4b6e-95ac-7de8df17af4a"
+        },
+        {
+          "content": "{\"question\": \"Почему истёк JWT signing key в марте и как исправили rotation?\", \"expected_facts\": [\"JWKS не опубликован до смены signer\", \"публикация за 24 часа, overlap 48 часов\"], \"answer\": \"В марте 2026 ротация Vault Transit ключа не завершилась: CI не опубликовал новый `kid` в JWKS, но pipeline всё равно переключил signer. Старый ключ истёк, а алерт за 7 дней был подавлен на maintenance и не восстановлен. В результате `auth-service` получал `invalid_kid`; затронуты были 61% login и refresh в двух регионах. Компрометации ключей не было. [PM-2026-03]\\n\\nПри восстановлении опубликовали новый public key в JWKS, принудительно обновили кэш verifier штатным rollout и проверили login/refresh во всех регионах.\\n\\nЧтобы исправить rotation, ввели двухфазный процесс: сначала публиковать JWKS за 24 часа и проверять доступность ключа во всех регионах, затем переключать signer. Добавили 48-часовое перекрытие ключей, независимые алерты об истечении ключа за 14, 7 и 1 день, synthetic-проверку `kid` и срока ключа каждые 60 секунд и блокировку переключения в CI без подтверждения публикации. [PM-2026-03]\", \"retrieved_context\": \"[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nвосстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\nВременная шкала. В 07:52 команда сравнила kid выдаваемых JWT с JWKS без логирования токенов. В 07:56 опубликован новый public key, в 08:00 принудительно обновлён cache verifier штатным rollout, в 08:04 проверка synthetic login и refresh прошла во всех регионах. В 08:14 инцидент закрыли после стабилизации. Root cause — pipeline переключал signer независимо от подтверждения публикации JWKS, а monitoring не проверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nпроверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\nМеры. Введён двухфазный rotation: publish JWKS за 24 часа, проверка всех регионов, затем switch signer; overlap 48 часов. Алерты expiry за 14, 7 и 1 день не подавляются общим maintenance. Добавлен synthetic verifier каждые 60 секунд с проверкой kid и срока ключа, CI блокирует переключение без подтверждения. Identity Engineering закончила меры 12 марта и провела rehearsal с просроченным тестовым ключом. Владелец dashboard добавил долю invalid_token по причинам и runbook revoke. На ежеквартальном security review проверяется rotation evidence. До исправления алерт отслеживал срок сертификата endpoint, но не срок ключа подписания. Теперь эти проверки независимы. В evidence pipeline сохраняет kid и время публикации, не выгружая содержимое закрытого ключа. Механизм отката использует только ещё действующий ключ.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\n\\n3 марта 2026 с 07:40 до 08:14 UTC auth-service терял возможность выдавать валидные JWT, SEV-1, MTTR 34 минуты. Ошибка invalid_kid затронула 61% login и refresh в двух регионах. Причина — ротация Vault Transit ключа не завершилась: публикация JWKS нового kid не прошла после ошибки CI, старый ключ достиг срока окончания. Алерт expiry за 7 дней был подавлен на maintenance и не восстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\nВременная шкала и первопричина. В 09:23 команда обнаружила ошибки timeout acquiring connection, в 09:30 откатила replicas с 10 до 6, в 09:41 вернула worker concurrency 4 и ограничила pool_size 40. В 09:43 waiting снизился до нуля, после 15 минут стабильной работы инцидент закрыт. Причина — отсутствие глобального budget соединений при HPA и неучтённое умножение pool на процессы. Попытка увеличить max_connections в ходе диагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_3a1be380-74e7-449f-8924-7b3eb1946495"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждаются PM-2026-03; оба ожидаемых факта отражены верно. Ссылка указывает на документ, подтверждающий связанные утверждения.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1602,
+        "output": 73,
+        "total": 1675
+      },
+      "costDetails": {
+        "total": 0.0001967
+      },
+      "endTime": "2026-12-23T08:24:20.032912+00:00",
+      "traceId": "4544a50a71f144df9c1f6e0cc5cc3341",
+      "parentObservationId": "4544a50a71f144df",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-27",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.547773625003174,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1547.773625003174
+      }
+    }
+  ]
+}

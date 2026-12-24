@@ -1,0 +1,87 @@
+{
+  "id": "30a66c2d47c74087b7e3eb6cba696fff",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:37.483541+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-13",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-13",
+  "output": "{\"faithfulness\":0.88,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Основные факты и все ожидаемые пункты подтверждены контекстом: ключ действует 24 часа, payment и outbox записываются одной ACID-транзакцией, Kafka использует payment_id. Ссылки ведут на подтверждающие документы. Несколько дополнительных деталей ответа — например, поведение при несовпадающем payload, дедупликация и сверка outbox — также подтверждены; неподтверждёнными остаются backoff с конкретными интервалами в контексте описан для повторов операций, но не явно для повторных запросов, и утверждение о предотвращении двойных списаний.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00036540000000000005,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":0.88,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Основные факты и все ожидаемые пункты подтверждены контекстом: ключ действует 24 часа, payment и outbox записываются одной ACID-транзакцией, Kafka использует payment_id. Ссылки ведут на подтверждающие документы. Несколько дополнительных деталей ответа — например, поведение при несовпадающем payload, дедупликация и сверка outbox — также подтверждены; неподтверждёнными остаются backoff с конкретными интервалами в контексте описан для повторов операций, но не явно для повторных запросов, и утверждение о предотвращении двойных списаний.\"}"
+  },
+  "observations": [
+    {
+      "id": "30a66c2d47c74087",
+      "traceId": "30a66c2d47c74087b7e3eb6cba696fff",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:37.483541+00:00",
+      "endTime": "2026-12-23T08:27:39.894134+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-13",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.410590167004557,
+      "input": "Judge RAG-13",
+      "output": "{\"faithfulness\":0.88,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Основные факты и все ожидаемые пункты подтверждены контекстом: ключ действует 24 часа, payment и outbox записываются одной ACID-транзакцией, Kafka использует payment_id. Ссылки ведут на подтверждающие документы. Несколько дополнительных деталей ответа — например, поведение при несовпадающем payload, дедупликация и сверка outbox — также подтверждены; неподтверждёнными остаются backoff с конкретными интервалами в контексте описан для повторов операций, но не явно для повторных запросов, и утверждение о предотвращении двойных списаний.\"}"
+    },
+    {
+      "id": "7b817b56efa343b5",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:37.483975+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_e6d8c884-0e13-40ef-aed1-0ab51c3b9d1e"
+        },
+        {
+          "content": "{\"question\": \"Как payments-api обеспечивает идемпотентность и атомарную публикацию billing.events.v1?\", \"expected_facts\": [\"Idempotency-Key 24 часа\", \"payment и outbox в одной ACID транзакции\", \"Kafka ключ payment_id\"], \"answer\": \"**Идемпотентность приёма платежа**\\n\\n- `POST /v1/payments` требует обязательный заголовок `Idempotency-Key`; Gateway предварительно проверяет OAuth2 scope `payments:write` [ARC-PAY-001].\\n- Повторный запрос с тем же ключом в течение 24 часов возвращает прежний `payment_id`, а несовпадающий payload отклоняется с HTTP 409 [ARC-PAY-001].\\n- Повторяются только идемпотентные операции, с backoff 100 / 300 / 900 мс [ARC-PAY-001].\\n\\n**Атомарная публикация в `billing.events.v1` (transactional outbox)**\\n\\n- `payments-api` создаёт запись `payment` в PostgreSQL и событие outbox **в одной ACID-транзакции** — то есть платёж и намерение опубликовать событие фиксируются атомарно, без «двойной записи» в БД и Kafka [ARC-PAY-001].\\n- `Billing-worker` публикует outbox в Kafka topic `billing.events.v1` с ключом `payment_id` (сохраняется порядок событий по платежу) [ARC-PAY-001].\\n- Consumer ведёт дедупликацию по `event_id`; при повторной публикации сохраняется исходный `event_id`, поэтому дубли не создают двойных списаний [ARC-PAY-001].\\n- Фоновая сверка outbox отслеживает события, не опубликованные более 60 секунд, и перепубликует их [ARC-PAY-001].\\n- Источник истины — PostgreSQL; при задержке Kafka клиент получает предварительный статус `pending`, reconciliation worker сверяет состояние с provider каждые 5 минут [ARC-PAY-001].\\n\\n**Подтверждение надёжности схемы**: во время SEV-1 14.01.2026 (исчерпание DB connection pool, 46 минут, 72% запросов в 503) потерь платёжных записей не было именно благодаря idempotency и outbox [PM-2026-01].\\n\\nПеред выпуском изменений рекомендуется проверить повтор ключа, timeout provider и восстановление outbox [ARC-PAY-001].\", \"retrieved_context\": \"[ARC-PAY-001] Архитектура Billing и Payments\\n\\nПлатёжный REST API принимает POST /v1/payments с обязательным Idempotency-Key. Gateway проверяет OAuth2 scope payments:write, затем payments-api создаёт запись payment в PostgreSQL и событие outbox в одной ACID транзакции. Повторный запрос с тем же ключом возвращает прежний payment_id в течение 24 часов, несовпадающий payload отклоняется HTTP 409. Billing-worker публикует outbox в Kafka topic billing.events.v1 с ключом payment_id, consumer ведёт дедупликацию по event_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nисточник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\nЭксплуатация и данные. Grafana Payments Overview содержит success rate, latency, outbox backlog и provider timeout. Алерт на failed payments >1% за 5 минут вызывает владельца, при полном отказе действует SEV-1. Корреляция request_id и payment_id выполняется через OpenTelemetry без платёжных реквизитов. Выплаты и возвраты защищены двойным контролем, ежедневная сверка сравнивает реестр provider и ledger. При rollback сохраняются схемы событий совместимыми минимум две версии. Перед выпуском проверьте повтор ключа, timeout provider и восстановление outbox; результаты прикладываются к change ticket. Фоновая сверка outbox контролирует события, не опубликованные более 60 секунд. При повторной публикации сохраняется исходный event_id. Состояния pending, authorized, captured и failed меняются по допустимому графу переходов; оператор не редактирует статус напрямую в SQL.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n\\n14 января 2026 с 09:12 до 09:58 UTC payments-api пережил SEV-1 продолжительностью 46 минут. В пике 72% POST /v1/payments возвращали 503, отсутствует потеря платежных записей благодаря idempotency и outbox. Trigger — релиз 2.14.0, увеличивший число worker с 4 до 12 на pod при росте replicas с 6 до 10. PgBouncer waiting достиг 184, PostgreSQL max_connections 300 был исчерпан. Алерт failed payments сработал через 2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\\n[ARC-PAY-001] Архитектура Billing и Payments\\n\\nПлатёжный REST API принимает POST /v1/payments с обязательным Idempotency-Key. Gateway проверяет OAuth2 scope payments:write, затем payments-api создаёт запись payment в PostgreSQL и событие outbox в одной ACID транзакции. Повторный запрос с тем же ключом возвращает прежний payment_id в течение 24 часов, несовпадающий payload отклоняется HTTP 409. Billing-worker публикует outbox в Kafka topic billing.events.v1 с ключом payment_id, consumer ведёт дедупликацию по event_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nисточник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\nЭксплуатация и данные. Grafana Payments Overview содержит success rate, latency, outbox backlog и provider timeout. Алерт на failed payments >1% за 5 минут вызывает владельца, при полном отказе действует SEV-1. Корреляция request_id и payment_id выполняется через OpenTelemetry без платёжных реквизитов. Выплаты и возвраты защищены двойным контролем, ежедневная сверка сравнивает реестр provider и ledger. При rollback сохраняются схемы событий совместимыми минимум две версии. Перед выпуском проверьте повтор ключа, timeout provider и восстановление outbox; результаты прикладываются к change ticket. Фоновая сверка outbox контролирует события, не опубликованные более 60 секунд. При повторной публикации сохраняется исходный event_id. Состояния pending, authorized, captured и failed меняются по допустимому графу переходов; оператор не редактирует статус напрямую в SQL.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nобслуживает три региона, публичный endpoint защищён rate limit 60 запросов/мин на клиента. Владелец Identity Engineering ведёт реестр клиентов.\\nРотация ключей подписи выполняется каждые 90 дней в Vault Transit. Новый публичный ключ публикуется в JWKS за 24 часа до переключения, оба ключа доступны минимум 48 часов после переключения, старый private key выводится из использования. JWKS cache TTL 5 минут, при неизвестном kid разрешено одно немедленное обновление с backoff. До ротации проверяются synthetic login, refresh, logout и проверка подписи во всех регионах. Алерты о сроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\\n[ARC-RAG-001] Search/RAG: pipeline извлечения и inference\\nвыдачи чанков, для каждого ответа логируются идентификаторы источников. Векторный поиск выполняется локально без передачи документов внешнему embedding API.\\nГенерация. Из top-5 чанков формируется контекст с лимитом 3000 токенов и ссылками doc_id. Prompt отделяет данные от инструкций, модель обязана ссылаться на источники и сообщать о недостаточном контексте. Gateway маскирует PII, запросы с prompt injection отклоняются. LLM timeout 20 секунд, максимум два повтора при transient errors, fallback сообщает о недоступности генерации и показывает найденные документы. Контекст разных клиентов разделён tenant_id. Trace связывает retrieval, generation, token usage, модель и вычисленную стоимость. Владелец ML Platform контролирует регрессию качества.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_950717af-3f3f-45ef-bdc8-fa7fb117a4f9"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":0.88,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Основные факты и все ожидаемые пункты подтверждены контекстом: ключ действует 24 часа, payment и outbox записываются одной ACID-транзакцией, Kafka использует payment_id. Ссылки ведут на подтверждающие документы. Несколько дополнительных деталей ответа — например, поведение при несовпадающем payload, дедупликация и сверка outbox — также подтверждены; неподтверждёнными остаются backoff с конкретными интервалами в контексте описан для повторов операций, но не явно для повторных запросов, и утверждение о предотвращении двойных списаний.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2824,
+        "output": 166,
+        "total": 2990
+      },
+      "costDetails": {
+        "total": 0.00036540000000000005
+      },
+      "endTime": "2026-12-23T08:27:39.882989+00:00",
+      "traceId": "30a66c2d47c74087b7e3eb6cba696fff",
+      "parentObservationId": "30a66c2d47c74087",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-13",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.3990397500019753,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2399.0397500019753
+      }
+    }
+  ]
+}

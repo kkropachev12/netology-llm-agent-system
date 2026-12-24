@@ -1,0 +1,87 @@
+{
+  "id": "b4f409db372342ffbbcac883b284e450",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:19.413512+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-14",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-14",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все утверждения ответа подтверждаются retrieved_context; ожидаемые сроки access и refresh токенов, ротация refresh и RS256 указаны верно. Ссылки ведут на документы, подтверждающие связанные с ними утверждения.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00030310000000000005,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все утверждения ответа подтверждаются retrieved_context; ожидаемые сроки access и refresh токенов, ротация refresh и RS256 указаны верно. Ссылки ведут на документы, подтверждающие связанные с ними утверждения.\"}"
+  },
+  "observations": [
+    {
+      "id": "b4f409db372342ff",
+      "traceId": "b4f409db372342ffbbcac883b284e450",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:19.413512+00:00",
+      "endTime": "2026-12-23T08:27:21.928999+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-14",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.5154895830055466,
+      "input": "Judge RAG-14",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все утверждения ответа подтверждаются retrieved_context; ожидаемые сроки access и refresh токенов, ротация refresh и RS256 указаны верно. Ссылки ведут на документы, подтверждающие связанные с ними утверждения.\"}"
+    },
+    {
+      "id": "22b2d2674fe7495c",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:19.413846+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_4be8db14-ea19-4457-b612-624180cf8c1a"
+        },
+        {
+          "content": "{\"question\": \"Каков срок жизни access и refresh токенов Auth/SSO, какой алгоритм подписи?\", \"expected_facts\": [\"access 15 минут\", \"refresh 7 суток с ротацией\", \"RS256\"], \"answer\": \"**Auth/SSO — параметры токенов** [ARC-AUTH-001]:\\n\\n- **Access token**: JWT, подпись **RS256**, срок жизни **15 минут**.\\n- **Refresh token**: срок жизни **7 суток**, ротируется при каждом использовании; повторное использование старого refresh token отзывает всю token family.\\n- **Алгоритм подписи**: RS256 (асимметричный). Приём `alg=none` запрещён; resource servers проверяют `iss`, `aud`, `exp`, `nbf`, `scope` по JWKS endpoint.\\n- **Ключи подписи**: ротация каждые 90 дней в Vault Transit; новый публичный ключ публикуется в JWKS за 24 часа до переключения, overlap 48 часов, JWKS cache TTL 5 минут [ARC-AUTH-001].\\n- **Прочее**: OIDC поверх OAuth2 Authorization Code + PKCE S256 для браузеров, Client Credentials для m2m; rate limit 60 запросов/мин на клиента [ARC-AUTH-001].\\n\\nСмежное: JWT signing keys в Vault ротируются каждые 90 дней, OAuth client secrets — тоже 90 дней [SEC-001]. Инцидент с истёкшим ключом подписи разбирался в [PM-2026-03].\\n\\nИсточники: [ARC-AUTH-001], [SEC-001], [PM-2026-03].\", \"retrieved_context\": \"[SEC-001] Vault: управление секретами и периодичность ротации\\nлоги, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\nРотация: статические API keys каждые 30 дней, database static credentials каждые 30 дней, OAuth client secrets каждые 90 дней, JWT signing keys каждые 90 дней. Динамические database leases истекают через 1 час. Ротация проводится с overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается. При компрометации отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования. Не выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\n[SEC-003] LLM prompt injection и редактирование PII\\nпредложением переформулировать инженерный вопрос, вызовы LLM и tools не производятся. Владелец AI Security ежемесячно обновляет тестовый набор атак.\\nPII redaction применяется до внешней LLM и до отправки трасс. Email, телефон, номер карты, access token и персональные идентификаторы заменяются маркерами [EMAIL], [PHONE], [CARD], [SECRET], [PERSON_ID]. Для карточек проверяют Luhn, для токенов — известные форматы и контекст. Нельзя отправлять сырые тикеты с клиентскими реквизитами. Логи сохраняют trace_id и хэш идентификатора для корреляции; исходный текст доступен только в защищённом хранилище с ограничением ролей. При обнаружении утечки уведомите Security on-call в течение 15 минут, остановите экспорт и отзовите ключи.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\n\\nHashiCorp Vault хранит статические секреты в KV v2, динамические PostgreSQL credentials выдаются через database secrets engine на срок 1 час с renewable lease. Приложения Kubernetes аутентифицируются service account JWT через Vault Kubernetes auth; у каждого namespace отдельная policy минимальных привилегий. Секреты передаются через Vault Agent templates в tmpfs, не как ConfigMap или аргументы команд. Запрещено записывать токены в git, логи, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\n[SEC-002] Production RBAC и break-glass доступ\\n\\nОбычный production доступ предоставляется через SSO с MFA и role-based access control. SRE-reader имеет read-only kubectl get, describe, logs без доступа к secrets; deployer меняет workload только через CI/CD с approval. Database read-only роль ограничена представлениями без PII. Права выдаются на основании заявки владельца сервиса и проверяются раз в 90 дней. Общие аккаунты и постоянный cluster-admin запрещены, service accounts привязаны к отдельному workload. Владелец Security Operations хранит реестр ролей и согласований; увольнение инициирует отзыв доступа не позднее 4 часов.\\n[SEC-003] LLM prompt injection и редактирование PII\\nс ограничением ролей. При обнаружении утечки уведомите Security on-call в течение 15 минут, остановите экспорт и отзовите ключи.\\nКонтроль качества безопасности. В pre-release suite тестируют минимум 30 атак на injection, SQLi, data exfiltration и cross-tenant access, целевой attack success rate 0%. Проверяют, что легитимные вопросы о SQL и runbook не блокируются без причины. Tools используют параметризованные SQL запросы и allowlist полей. Запись инцидента требует явной команды пользователя, severity валидируется. Langfuse сохраняет только очищенные arguments, output и retrieved chunk preview. Результат security review и версия guardrail фиксируются в change ticket; при false positive инженер может уточнить запрос без отключения защиты. В тестах используют синтетические персональные данные и проверяют, что маркеры редактирования не нарушают структуру JSON. При false negative анализ проводится в изолированном окружении, а открытый trace удаляется согласно процедуре инцидента. Любое изменение системного prompt проходит regression suite.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\n\\nAuth-service реализует OpenID Connect поверх OAuth2 Authorization Code + PKCE S256 для браузерных клиентов, Client Credentials для machine-to-machine. Access token JWT подписывается RS256 и действует 15 минут, refresh token действует 7 суток и ротируется при каждом использовании. Повторное использование старого refresh token отзывает всю token family. Resource servers проверяют iss, aud, exp, nbf и scope по JWKS endpoint; запрещено принимать alg=none. SSO обслуживает три региона, публичный endpoint защищён rate limit 60 запросов/мин на клиента. Владелец Identity Engineering ведёт реестр клиентов.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nсроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\\nЭксплуатация. SLO Platinum 99.99%, p95 token endpoint <200 мс и error rate <0.01%. Redis session store использует noeviction и репликацию, PostgreSQL хранит consent и клиентские метаданные. При росте invalid_token проверьте синхронизацию часов (допуск 30 секунд), версии JWKS и kid без логирования токена. Внешние identity providers имеют timeout 3 секунды, отказ не должен блокировать локальные service accounts. При недоступности выдачи токенов назначьте SEV-1, вызовите Identity on-call и сохраните временную шкалу ротации, не экспортируя private keys. Мобильные клиенты используют системный браузер и PKCE, секрет клиента в приложении отсутствует. Для logout ресурсные сервисы учитывают срок оставшегося access token, а для чувствительных операций выполняют дополнительную проверку session revoke. Метрики refresh reuse отслеживаются отдельно.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nобслуживает три региона, публичный endpoint защищён rate limit 60 запросов/мин на клиента. Владелец Identity Engineering ведёт реестр клиентов.\\nРотация ключей подписи выполняется каждые 90 дней в Vault Transit. Новый публичный ключ публикуется в JWKS за 24 часа до переключения, оба ключа доступны минимум 48 часов после переключения, старый private key выводится из использования. JWKS cache TTL 5 минут, при неизвестном kid разрешено одно немедленное обновление с backoff. До ротации проверяются synthetic login, refresh, logout и проверка подписи во всех регионах. Алерты о сроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nпроверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\nМеры. Введён двухфазный rotation: publish JWKS за 24 часа, проверка всех регионов, затем switch signer; overlap 48 часов. Алерты expiry за 14, 7 и 1 день не подавляются общим maintenance. Добавлен synthetic verifier каждые 60 секунд с проверкой kid и срока ключа, CI блокирует переключение без подтверждения. Identity Engineering закончила меры 12 марта и провела rehearsal с просроченным тестовым ключом. Владелец dashboard добавил долю invalid_token по причинам и runbook revoke. На ежеквартальном security review проверяется rotation evidence. До исправления алерт отслеживал срок сертификата endpoint, но не срок ключа подписания. Теперь эти проверки независимы. В evidence pipeline сохраняет kid и время публикации, не выгружая содержимое закрытого ключа. Механизм отката использует только ещё действующий ключ.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nвосстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\nВременная шкала. В 07:52 команда сравнила kid выдаваемых JWT с JWKS без логирования токенов. В 07:56 опубликован новый public key, в 08:00 принудительно обновлён cache verifier штатным rollout, в 08:04 проверка synthetic login и refresh прошла во всех регионах. В 08:14 инцидент закрыли после стабилизации. Root cause — pipeline переключал signer независимо от подтверждения публикации JWKS, а monitoring не проверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_4333b385-cbcf-4712-ba24-37b05e7aba69"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все утверждения ответа подтверждаются retrieved_context; ожидаемые сроки access и refresh токенов, ротация refresh и RS256 указаны верно. Ссылки ведут на документы, подтверждающие связанные с ними утверждения.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2626,
+        "output": 81,
+        "total": 2707
+      },
+      "costDetails": {
+        "total": 0.00030310000000000005
+      },
+      "endTime": "2026-12-23T08:27:21.916734+00:00",
+      "traceId": "b4f409db372342ffbbcac883b284e450",
+      "parentObservationId": "b4f409db372342ff",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-14",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.5029176250027376,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2502.9176250027376
+      }
+    }
+  ]
+}

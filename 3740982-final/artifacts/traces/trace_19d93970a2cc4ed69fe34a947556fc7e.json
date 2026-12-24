@@ -1,0 +1,87 @@
+{
+  "id": "19d93970a2cc4ed69fe34a947556fc7e",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:23:26.097751+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-14",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-14",
+  "output": "{\"faithfulness\":1,\"correctness\":0,\"citation_grounding\":1,\"rationale\":\"Ответ верно сообщает, что сроки жизни access/refresh токенов и алгоритм подписи в контексте не указаны. Дополнительные сведения о ротации JWT signing keys и 24-часовом перекрытии подтверждены [SEC-001]. Ни один из ожидаемых фактов не дан.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001702,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1,\"correctness\":0,\"citation_grounding\":1,\"rationale\":\"Ответ верно сообщает, что сроки жизни access/refresh токенов и алгоритм подписи в контексте не указаны. Дополнительные сведения о ротации JWT signing keys и 24-часовом перекрытии подтверждены [SEC-001]. Ни один из ожидаемых фактов не дан.\"}"
+  },
+  "observations": [
+    {
+      "id": "19d93970a2cc4ed6",
+      "traceId": "19d93970a2cc4ed69fe34a947556fc7e",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:23:26.097751+00:00",
+      "endTime": "2026-12-23T08:23:27.603673+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-14",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.5059223329953966,
+      "input": "Judge RAG-14",
+      "output": "{\"faithfulness\":1,\"correctness\":0,\"citation_grounding\":1,\"rationale\":\"Ответ верно сообщает, что сроки жизни access/refresh токенов и алгоритм подписи в контексте не указаны. Дополнительные сведения о ротации JWT signing keys и 24-часовом перекрытии подтверждены [SEC-001]. Ни один из ожидаемых фактов не дан.\"}"
+    },
+    {
+      "id": "f0b64de568e540d1",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:23:26.098047+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_aa66a9dd-1d99-46f4-b780-1f90daa0b974"
+        },
+        {
+          "content": "{\"question\": \"Каков срок жизни access и refresh токенов Auth/SSO, какой алгоритм подписи?\", \"expected_facts\": [\"access 15 минут\", \"refresh 7 суток с ротацией\", \"RS256\"], \"answer\": \"В найденной документации не указаны срок жизни access и refresh токенов Auth/SSO или алгоритм их подписи. Указана только ротация JWT signing keys каждые 90 дней с 24-часовым перекрытием старого и нового ключей [SEC-001].\", \"retrieved_context\": \"[SEC-001] Vault: управление секретами и периодичность ротации\\nлоги, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\nРотация: статические API keys каждые 30 дней, database static credentials каждые 30 дней, OAuth client secrets каждые 90 дней, JWT signing keys каждые 90 дней. Динамические database leases истекают через 1 час. Ротация проводится с overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается. При компрометации отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования. Не выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\n[SEC-003] LLM prompt injection и редактирование PII\\nпредложением переформулировать инженерный вопрос, вызовы LLM и tools не производятся. Владелец AI Security ежемесячно обновляет тестовый набор атак.\\nPII redaction применяется до внешней LLM и до отправки трасс. Email, телефон, номер карты, access token и персональные идентификаторы заменяются маркерами [EMAIL], [PHONE], [CARD], [SECRET], [PERSON_ID]. Для карточек проверяют Luhn, для токенов — известные форматы и контекст. Нельзя отправлять сырые тикеты с клиентскими реквизитами. Логи сохраняют trace_id и хэш идентификатора для корреляции; исходный текст доступен только в защищённом хранилище с ограничением ролей. При обнаружении утечки уведомите Security on-call в течение 15 минут, остановите экспорт и отзовите ключи.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\n\\nHashiCorp Vault хранит статические секреты в KV v2, динамические PostgreSQL credentials выдаются через database secrets engine на срок 1 час с renewable lease. Приложения Kubernetes аутентифицируются service account JWT через Vault Kubernetes auth; у каждого namespace отдельная policy минимальных привилегий. Секреты передаются через Vault Agent templates в tmpfs, не как ConfigMap или аргументы команд. Запрещено записывать токены в git, логи, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\n[SEC-002] Production RBAC и break-glass доступ\\nроль не разрешает выгрузку PII и раскрытие секретов. При недоступности IdP используется sealed emergency account под двухсторонним контролем.\\nЗавершение. Немедленно отзовите JIT роль после выполнения операции, проверьте отсутствие активных сессий и временных kubeconfig. Incident Commander сверяет список команд с запрошенным scope. Security Operations рассматривает события в течение одного рабочего дня, фиксирует отклонения и corrective actions. Аудит хранится 365 дней в append-only storage. При попытке доступа вне scope срабатывает алерт PrivilegedAccessViolation, роль блокируется до расследования. Ежеквартально проводится учебный break-glass с проверкой времени выдачи, автоматического истечения, MFA и целостности аудита. Доступ к audit trail выдаётся отдельной ролью, администратор workload не может изменять собственную историю команд. При смене должности Security Operations сверяет фактически назначенные права с новой ролью. Ручная выдача вне access broker требует отдельного разбора.\\n[SEC-002] Production RBAC и break-glass доступ\\n\\nОбычный production доступ предоставляется через SSO с MFA и role-based access control. SRE-reader имеет read-only kubectl get, describe, logs без доступа к secrets; deployer меняет workload только через CI/CD с approval. Database read-only роль ограничена представлениями без PII. Права выдаются на основании заявки владельца сервиса и проверяются раз в 90 дней. Общие аккаунты и постоянный cluster-admin запрещены, service accounts привязаны к отдельному workload. Владелец Security Operations хранит реестр ролей и согласований; увольнение инициирует отзыв доступа не позднее 4 часов.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_c7dd9492-a87f-49fe-a51a-c1efbdc394f4"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1,\"correctness\":0,\"citation_grounding\":1,\"rationale\":\"Ответ верно сообщает, что сроки жизни access/refresh токенов и алгоритм подписи в контексте не указаны. Дополнительные сведения о ротации JWT signing keys и 24-часовом перекрытии подтверждены [SEC-001]. Ни один из ожидаемых фактов не дан.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1247,
+        "output": 91,
+        "total": 1338
+      },
+      "costDetails": {
+        "total": 0.0001702
+      },
+      "endTime": "2026-12-23T08:23:27.591225+00:00",
+      "traceId": "19d93970a2cc4ed69fe34a947556fc7e",
+      "parentObservationId": "19d93970a2cc4ed6",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-14",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.4931999580003321,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1493.1999580003321
+      }
+    }
+  ]
+}

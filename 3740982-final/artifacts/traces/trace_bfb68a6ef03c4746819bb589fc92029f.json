@@ -1,0 +1,87 @@
+{
+  "id": "bfb68a6ef03c4746819bb589fc92029f",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:24:26.816884+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-29",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-29",
+  "output": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Ответ точно передаёт бюджет total pools ≤240 при max_connections 300. Ссылка [PM-2026-01] подтверждает утверждения; дополнительные детали также подтверждены контекстом.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001635,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Ответ точно передаёт бюджет total pools ≤240 при max_connections 300. Ссылка [PM-2026-01] подтверждает утверждения; дополнительные детали также подтверждены контекстом.\"}"
+  },
+  "observations": [
+    {
+      "id": "bfb68a6ef03c4746",
+      "traceId": "bfb68a6ef03c4746819bb589fc92029f",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:24:26.816884+00:00",
+      "endTime": "2026-12-23T08:24:29.153847+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-29",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.3369633339971188,
+      "input": "Judge RAG-29",
+      "output": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Ответ точно передаёт бюджет total pools ≤240 при max_connections 300. Ссылка [PM-2026-01] подтверждает утверждения; дополнительные детали также подтверждены контекстом.\"}"
+    },
+    {
+      "id": "0dc36b8eec7d422d",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:24:26.817177+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_bff36535-68d7-42f1-b4a7-0d054561ddf1"
+        },
+        {
+          "content": "{\"question\": \"Какой бюджет соединений ввели после январского Payments postmortem и на какое max_connections?\", \"expected_facts\": [\"≤240 из 300\"], \"answer\": \"Ввели глобальный бюджет: **суммарные пулы соединений не должны превышать 240** при PostgreSQL `max_connections = 300`. Также добавили admission check и распределённый semaphore. [PM-2026-01]\", \"retrieved_context\": \"[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\nВременная шкала и первопричина. В 09:23 команда обнаружила ошибки timeout acquiring connection, в 09:30 откатила replicas с 10 до 6, в 09:41 вернула worker concurrency 4 и ограничила pool_size 40. В 09:43 waiting снизился до нуля, после 15 минут стабильной работы инцидент закрыт. Причина — отсутствие глобального budget соединений при HPA и неучтённое умножение pool на процессы. Попытка увеличить max_connections в ходе диагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n\\n14 января 2026 с 09:12 до 09:58 UTC payments-api пережил SEV-1 продолжительностью 46 минут. В пике 72% POST /v1/payments возвращали 503, отсутствует потеря платежных записей благодаря idempotency и outbox. Trigger — релиз 2.14.0, увеличивший число worker с 4 до 12 на pod при росте replicas с 6 до 10. PgBouncer waiting достиг 184, PostgreSQL max_connections 300 был исчерпан. Алерт failed payments сработал через 2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nвосстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\nВременная шкала. В 07:52 команда сравнила kid выдаваемых JWT с JWKS без логирования токенов. В 07:56 опубликован новый public key, в 08:00 принудительно обновлён cache verifier штатным rollout, в 08:04 проверка synthetic login и refresh прошла во всех регионах. В 08:14 инцидент закрыли после стабилизации. Root cause — pipeline переключал signer независимо от подтверждения публикации JWKS, а monitoring не проверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\n\\n3 марта 2026 с 07:40 до 08:14 UTC auth-service терял возможность выдавать валидные JWT, SEV-1, MTTR 34 минуты. Ошибка invalid_kid затронула 61% login и refresh в двух регионах. Причина — ротация Vault Transit ключа не завершилась: публикация JWKS нового kid не прошла после ошибки CI, старый ключ достиг срока окончания. Алерт expiry за 7 дней был подавлен на maintenance и не восстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_c66a4794-c8be-486d-8482-28a2154228e4"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Ответ точно передаёт бюджет total pools ≤240 при max_connections 300. Ссылка [PM-2026-01] подтверждает утверждения; дополнительные детали также подтверждены контекстом.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1300,
+        "output": 67,
+        "total": 1367
+      },
+      "costDetails": {
+        "total": 0.0001635
+      },
+      "endTime": "2026-12-23T08:24:29.141355+00:00",
+      "traceId": "bfb68a6ef03c4746819bb589fc92029f",
+      "parentObservationId": "bfb68a6ef03c4746",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-29",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.324197499998263,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2324.197499998263
+      }
+    }
+  ]
+}

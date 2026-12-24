@@ -1,0 +1,87 @@
+{
+  "id": "a4edfe2812494cf797701f124f79f3c1",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:23:40.515610+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-17",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-17",
+  "output": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Оба порога и длительность открытия точно подтверждены контекстом; ссылка [ARC-PAY-001] указывает на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00016659999999999998,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Оба порога и длительность открытия точно подтверждены контекстом; ссылка [ARC-PAY-001] указывает на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "a4edfe2812494cf7",
+      "traceId": "a4edfe2812494cf797701f124f79f3c1",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:23:40.515610+00:00",
+      "endTime": "2026-12-23T08:23:41.709626+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-17",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.1940112500014948,
+      "input": "Judge RAG-17",
+      "output": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Оба порога и длительность открытия точно подтверждены контекстом; ссылка [ARC-PAY-001] указывает на подтверждающий документ.\"}"
+    },
+    {
+      "id": "22f1ebe55e634752",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:23:40.515943+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_40efa833-b843-4741-bab1-1c7fac9fb0d1"
+        },
+        {
+          "content": "{\"question\": \"Какие пороги circuit breaker платёжного provider и как долго он открыт?\", \"expected_facts\": [\"20 ошибок подряд или 50% на 100 запросов\", \"30 секунд\"], \"answer\": \"Circuit breaker платёжного provider открывается при **20 ошибках подряд** либо при **доле ошибок 50% на окне из 100 запросов**. В открытом состоянии он остаётся **30 секунд**. [ARC-PAY-001]\", \"retrieved_context\": \"[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nисточник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\nЭксплуатация и данные. Grafana Payments Overview содержит success rate, latency, outbox backlog и provider timeout. Алерт на failed payments >1% за 5 минут вызывает владельца, при полном отказе действует SEV-1. Корреляция request_id и payment_id выполняется через OpenTelemetry без платёжных реквизитов. Выплаты и возвраты защищены двойным контролем, ежедневная сверка сравнивает реестр provider и ledger. При rollback сохраняются схемы событий совместимыми минимум две версии. Перед выпуском проверьте повтор ключа, timeout provider и восстановление outbox; результаты прикладываются к change ticket. Фоновая сверка outbox контролирует события, не опубликованные более 60 секунд. При повторной публикации сохраняется исходный event_id. Состояния pending, authorized, captured и failed меняются по допустимому графу переходов; оператор не редактирует статус напрямую в SQL.\\n[ARC-OBS-001] Observability: Prometheus, Grafana, OpenTelemetry и Langfuse\\nДежурный проверяет scrape health и отсутствие пропусков перед выводом о стабильности сервиса. Владелец Observability Platform обеспечивает SLO платформы.\\nOpenTelemetry collector принимает OTLP gRPC 4317 и HTTP 4318, добавляет service.name, deployment.environment и trace_id. Tail sampling сохраняет 100% ошибок и медленных запросов >2 секунд, 10% обычных трасс. Логи структурированы JSON с timestamp UTC, severity и trace_id, PII маскируются до отправки. Collector batch timeout 5 секунд, очередь 10000 spans, при переполнении возникает алерт dropped_spans. Trace explorer связывает HTTP, SQL, Kafka и внешние вызовы; текст SQL и body запросов по умолчанию скрыты. Grafana links позволяют перейти из алерта в трассу.\\n[ARC-PAY-001] Архитектура Billing и Payments\\n\\nПлатёжный REST API принимает POST /v1/payments с обязательным Idempotency-Key. Gateway проверяет OAuth2 scope payments:write, затем payments-api создаёт запись payment в PostgreSQL и событие outbox в одной ACID транзакции. Повторный запрос с тем же ключом возвращает прежний payment_id в течение 24 часов, несовпадающий payload отклоняется HTTP 409. Billing-worker публикует outbox в Kafka topic billing.events.v1 с ключом payment_id, consumer ведёт дедупликацию по event_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nсроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\\nЭксплуатация. SLO Platinum 99.99%, p95 token endpoint <200 мс и error rate <0.01%. Redis session store использует noeviction и репликацию, PostgreSQL хранит consent и клиентские метаданные. При росте invalid_token проверьте синхронизацию часов (допуск 30 секунд), версии JWKS и kid без логирования токена. Внешние identity providers имеют timeout 3 секунды, отказ не должен блокировать локальные service accounts. При недоступности выдачи токенов назначьте SEV-1, вызовите Identity on-call и сохраните временную шкалу ротации, не экспортируя private keys. Мобильные клиенты используют системный браузер и PKCE, секрет клиента в приложении отсутствует. Для logout ресурсные сервисы учитывают срок оставшегося access token, а для чувствительных операций выполняют дополнительную проверку session revoke. Метрики refresh reuse отслеживаются отдельно.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_fc9a1608-bbb1-4b62-aba3-7c006429b315"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1,\"correctness\":1,\"citation_grounding\":1,\"rationale\":\"Оба порога и длительность открытия точно подтверждены контекстом; ссылка [ARC-PAY-001] указывает на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1376,
+        "output": 58,
+        "total": 1434
+      },
+      "costDetails": {
+        "total": 0.00016659999999999998
+      },
+      "endTime": "2026-12-23T08:23:41.700176+00:00",
+      "traceId": "a4edfe2812494cf797701f124f79f3c1",
+      "parentObservationId": "a4edfe2812494cf7",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-17",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.1842637090012431,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1184.2637090012431
+      }
+    }
+  ]
+}

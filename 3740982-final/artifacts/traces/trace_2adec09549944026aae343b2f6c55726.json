@@ -1,0 +1,87 @@
+{
+  "id": "2adec09549944026aae343b2f6c55726",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:23:33.605614+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-13",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-13",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены контекстом, включая срок Idempotency-Key, ACID-транзакцию, Kafka-ключ, дедупликацию, сверку и статус pending. Ссылка [ARC-PAY-001] подтверждает связанные утверждения.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00019240000000000001,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены контекстом, включая срок Idempotency-Key, ACID-транзакцию, Kafka-ключ, дедупликацию, сверку и статус pending. Ссылка [ARC-PAY-001] подтверждает связанные утверждения.\"}"
+  },
+  "observations": [
+    {
+      "id": "2adec09549944026",
+      "traceId": "2adec09549944026aae343b2f6c55726",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:23:33.605614+00:00",
+      "endTime": "2026-12-23T08:23:35.160125+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-13",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.554488959001901,
+      "input": "Judge RAG-13",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены контекстом, включая срок Idempotency-Key, ACID-транзакцию, Kafka-ключ, дедупликацию, сверку и статус pending. Ссылка [ARC-PAY-001] подтверждает связанные утверждения.\"}"
+    },
+    {
+      "id": "56bd125f9a874bfa",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:23:33.606051+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_f845fc84-e9f0-448c-90a2-62c968757936"
+        },
+        {
+          "content": "{\"question\": \"Как payments-api обеспечивает идемпотентность и атомарную публикацию billing.events.v1?\", \"expected_facts\": [\"Idempotency-Key 24 часа\", \"payment и outbox в одной ACID транзакции\", \"Kafka ключ payment_id\"], \"answer\": \"`payments-api` обеспечивает это в два этапа:\\n\\n- **Идемпотентность запроса:** `POST /v1/payments` требует `Idempotency-Key`. Повтор с тем же ключом в течение 24 часов возвращает прежний `payment_id`; если payload отличается — API отвечает `HTTP 409`.\\n- **Атомарность записи:** запись платежа и событие в outbox создаются в одной ACID-транзакции PostgreSQL. Поэтому не возникает состояния, когда платёж сохранён, а соответствующее событие не поставлено на публикацию.\\n- **Публикация и дедупликация:** `billing-worker` публикует outbox-события в Kafka topic `billing.events.v1` с ключом `payment_id`. При повторной публикации сохраняется исходный `event_id`, а consumer дедуплицирует события по `event_id`.\\n- **Восстановление:** фоновая сверка отслеживает события, не опубликованные более 60 секунд; при задержке Kafka платёж может оставаться в статусе `pending`.\\n\\nИсточник истины — PostgreSQL. [ARC-PAY-001]\", \"retrieved_context\": \"[ARC-PAY-001] Архитектура Billing и Payments\\n\\nПлатёжный REST API принимает POST /v1/payments с обязательным Idempotency-Key. Gateway проверяет OAuth2 scope payments:write, затем payments-api создаёт запись payment в PostgreSQL и событие outbox в одной ACID транзакции. Повторный запрос с тем же ключом возвращает прежний payment_id в течение 24 часов, несовпадающий payload отклоняется HTTP 409. Billing-worker публикует outbox в Kafka topic billing.events.v1 с ключом payment_id, consumer ведёт дедупликацию по event_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nисточник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\nЭксплуатация и данные. Grafana Payments Overview содержит success rate, latency, outbox backlog и provider timeout. Алерт на failed payments >1% за 5 минут вызывает владельца, при полном отказе действует SEV-1. Корреляция request_id и payment_id выполняется через OpenTelemetry без платёжных реквизитов. Выплаты и возвраты защищены двойным контролем, ежедневная сверка сравнивает реестр provider и ledger. При rollback сохраняются схемы событий совместимыми минимум две версии. Перед выпуском проверьте повтор ключа, timeout provider и восстановление outbox; результаты прикладываются к change ticket. Фоновая сверка outbox контролирует события, не опубликованные более 60 секунд. При повторной публикации сохраняется исходный event_id. Состояния pending, authorized, captured и failed меняются по допустимому графу переходов; оператор не редактирует статус напрямую в SQL.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\n[ARC-OBS-001] Observability: Prometheus, Grafana, OpenTelemetry и Langfuse\\n\\nPrometheus собирает метрики с интервалом 15 секунд, Alertmanager дедуплицирует уведомления по alertname, service и severity. Grafana строит RED (rate, errors, duration) для API и USE (utilization, saturation, errors) для ресурсов. Метрики хранятся 30 дней локально, агрегаты в долгосрочном storage 180 дней. Labels request_id и user_id запрещены из-за cardinality. Для p95 используются histogram_quantile и согласованные buckets. Дежурный проверяет scrape health и отсутствие пропусков перед выводом о стабильности сервиса. Владелец Observability Platform обеспечивает SLO платформы.\\n[ARC-RAG-001] Search/RAG: pipeline извлечения и inference\\nвыдачи чанков, для каждого ответа логируются идентификаторы источников. Векторный поиск выполняется локально без передачи документов внешнему embedding API.\\nГенерация. Из top-5 чанков формируется контекст с лимитом 3000 токенов и ссылками doc_id. Prompt отделяет данные от инструкций, модель обязана ссылаться на источники и сообщать о недостаточном контексте. Gateway маскирует PII, запросы с prompt injection отклоняются. LLM timeout 20 секунд, максимум два повтора при transient errors, fallback сообщает о недоступности генерации и показывает найденные документы. Контекст разных клиентов разделён tenant_id. Trace связывает retrieval, generation, token usage, модель и вычисленную стоимость. Владелец ML Platform контролирует регрессию качества.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_20486757-2c6c-41e1-b737-295c36532d47"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены контекстом, включая срок Idempotency-Key, ACID-транзакцию, Kafka-ключ, дедупликацию, сверку и статус pending. Ссылка [ARC-PAY-001] подтверждает связанные утверждения.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1474,
+        "output": 90,
+        "total": 1564
+      },
+      "costDetails": {
+        "total": 0.00019240000000000001
+      },
+      "endTime": "2026-12-23T08:23:35.152943+00:00",
+      "traceId": "2adec09549944026aae343b2f6c55726",
+      "parentObservationId": "2adec09549944026",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-13",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.5469094999934896,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1546.9094999934896
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "72f48e49d9754192a734509122798360",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:29:28.280309+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-35",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-35",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Размер пакета, пауза и все три порога остановки точно подтверждены DEP-002. Дополнительные утверждения ответа также подтверждаются контекстом; ссылки указывают на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001896,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Размер пакета, пауза и все три порога остановки точно подтверждены DEP-002. Дополнительные утверждения ответа также подтверждаются контекстом; ссылки указывают на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "72f48e49d9754192",
+      "traceId": "72f48e49d9754192a734509122798360",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:29:28.280309+00:00",
+      "endTime": "2026-12-23T08:29:30.337650+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-35",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.057333958997333,
+      "input": "Judge RAG-35",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Размер пакета, пауза и все три порога остановки точно подтверждены DEP-002. Дополнительные утверждения ответа также подтверждаются контекстом; ссылки указывают на подтверждающий документ.\"}"
+    },
+    {
+      "id": "87a672317de94c85",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:29:28.280729+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_2d50c8ce-9617-4c88-bfac-315a1ff09e10"
+        },
+        {
+          "content": "{\"question\": \"Каков размер backfill batch и при каких CPU/lag/lock wait нужно остановиться?\", \"expected_facts\": [\"1000 строк, пауза 100 мс\", \"CPU >70%, lag >10 секунд, lock wait >2 секунд\"], \"answer\": \"**Backfill: параметры и условия остановки** [DEP-002]\\n\\n- **Размер батча:** 1000 строк, с commit между пакетами и паузой 100 мс.\\n- **Стоп-условия (приостановить job):**\\n  - CPU > 70%\\n  - replication lag > 10 секунд\\n  - lock wait > 2 секунды\\n- **Возобновление:** с сохранённого cursor (не с начала).\\n\\nДополнительно из того же документа: перед backfill делайте dry-run оценки числа строк и WAL-объёма в staging; прогресс, число ошибок и время backfill публикуются в dashboard; для коротких DDL используются `lock_timeout='2s'` и `statement_timeout='30s'` [DEP-002].\\n\\nОбратите внимание: пороги для backfill (CPU 70%, lag 10 с) строже, чем критерии завершения этапа contract (CPU <65%, lag <5 с) — не путайте их [DEP-002].\", \"retrieved_context\": \"[DEP-002] Миграции базы данных без остановки: expand-contract\\nlock_timeout='2s' и statement_timeout='30s' для коротких DDL. Database Reliability согласует окно и rollback план, даже если миграция выполняется online.\\nBackfill выполняется пакетами по 1000 строк с commit между пакетами и паузой 100 мс. При CPU >70%, replication lag >10 секунд или lock wait >2 секунд приостановите job, возобновите с сохранённого cursor. Второй релиз вводит dual-write и сравнивает новое и старое поле, после достижения consistency ≥99.99% переключает чтение feature flag. Уникальные ограничения сначала проверяются на дубли, CHECK constraint добавляется NOT VALID, затем VALIDATE CONSTRAINT отдельно. Прогресс, число ошибок и время backfill публикуются в dashboard.\\n[PM-2026-04] Postmortem Kafka: задержка из-за partition rebalance\\npartitions при каждом превышении poll interval. Reset offsets не использовался; сверка ledger подтвердила отсутствие потерь и повторных начислений.\\nКорректирующие действия. До 20 апреля добавлены тест slow dependency (p99 2 секунды), ограничение batch processing <240 секунд, графики rebalance count и poll duration. Canary gate блокирует rollout при >1 rebalance за 10 минут или lag >10000 на partition. Kafka consumer config стандартизирован: max.poll.records 200, cooperative-sticky assignor, group.instance.id для статического состава. Владелец Streaming Platform проводит ежемесячный replay test с 500000 событий. Проверка после исправления показала восстановление backlog за 7 минут и отсутствие duplicate events. Повторная проверка показала, что даже при остановке одного consumer backlog не превышает допустимый возраст. Для каждого downstream вызова задан deadline, превышение отправляет сообщение в retry queue. Повторная обработка использует прежний event_id для дедупликации. Итог проверки фиксируется в реестре изменений команды.\\n[DEP-002] Миграции базы данных без остановки: expand-contract\\nCHECK constraint добавляется NOT VALID, затем VALIDATE CONSTRAINT отдельно. Прогресс, число ошибок и время backfill публикуются в dashboard.\\nContract выполняется после 7 суток стабильной работы и отсутствия обращений к старому полю. Владелец убеждается, что старые версии приложения удалены, резервная копия восстановима, telemetry подтверждает отсутствие legacy reads. Drop column проводится отдельным change с согласованием DBA. До contract rollback заключается в переключении feature flag и откате бинарника, после удаления данных требуется restore либо forward fix. По завершении проверьте p95 query latency, CPU <65%, replication lag <5 секунд и smoke writes. Change ticket содержит SQL checksum, результаты сверки и владельца каждого этапа. Перед backfill сделайте dry-run оценки числа строк и WAL объёма в staging. Длинные транзакции старых версий могут удерживать xmin, поэтому контролируйте age и autovacuum. После переключения чтения выполняйте выборочную сверку по диапазонам первичных ключей.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\n\\nДиагностика PostgreSQL. Алерт PGHighCPU возникает при CPU >85% дольше 5 минут, PGReplicationLag — при lag >30 секунд дольше 3 минут. Откройте Grafana PostgreSQL Overview, сравните iowait, число активных соединений, transaction rate и slow queries. Выполните SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle'; затем проверьте pg_stat_statements по total_exec_time. Не сбрасывайте статистику и не выполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\n[DEP-001] Canary rollout и автоматические правила rollback\\n≥100% error budget, включается feature freeze, кроме reliability/security fixes. Владелец Release Engineering может остановить promotion в любой момент.\\nАвтоматические gates: rollback при росте error rate >0.5 процентного пункта относительно baseline, p95 latency >120% baseline, CPU >85% в течение 5 минут, memory >90% limit либо любом SEV-1 сигнале. Для payments дополнительный gate failed payments >1%, для Kafka lag >10000 на partition. Argo Rollouts анализирует метрики каждую минуту, три последовательных нарушения инициируют rollback к стабильному ReplicaSet. При отсутствии метрик rollout приостанавливается; нельзя считать отсутствие данных успехом. Откат должен начаться не позднее 5 минут после нарушения.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_9d730d8a-97dd-4abd-a307-74ac60ee1c23"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Размер пакета, пауза и все три порога остановки точно подтверждены DEP-002. Дополнительные утверждения ответа также подтверждаются контекстом; ссылки указывают на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1511,
+        "output": 77,
+        "total": 1588
+      },
+      "costDetails": {
+        "total": 0.0001896
+      },
+      "endTime": "2026-12-23T08:29:30.333499+00:00",
+      "traceId": "72f48e49d9754192a734509122798360",
+      "parentObservationId": "72f48e49d9754192",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-35",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.052773041999899,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2052.773041999899
+      }
+    }
+  ]
+}

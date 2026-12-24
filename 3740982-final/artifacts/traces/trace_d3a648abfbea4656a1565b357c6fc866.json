@@ -1,0 +1,87 @@
+{
+  "id": "d3a648abfbea4656a1565b357c6fc866",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:29:08.048646+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-31",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-31",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Этапы rollout и их длительность точно соответствуют контексту. Дополнительные утверждения ответа также подтверждены DEP-001; ссылка указывает на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00019510000000000003,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Этапы rollout и их длительность точно соответствуют контексту. Дополнительные утверждения ответа также подтверждены DEP-001; ссылка указывает на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "d3a648abfbea4656",
+      "traceId": "d3a648abfbea4656a1565b357c6fc866",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:29:08.048646+00:00",
+      "endTime": "2026-12-23T08:29:10.416846+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-31",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.368197333998978,
+      "input": "Judge RAG-31",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Этапы rollout и их длительность точно соответствуют контексту. Дополнительные утверждения ответа также подтверждены DEP-001; ссылка указывает на подтверждающий документ.\"}"
+    },
+    {
+      "id": "398932634cfa4ac9",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:29:08.048969+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_28ae235b-0f23-440a-9dc4-290088d3e95e"
+        },
+        {
+          "content": "{\"question\": \"Каковы этапы canary rollout по процентам и времени?\", \"expected_facts\": [\"5% 10 минут, 25% 15 минут, 50% 15 минут, 100% после gates\"], \"answer\": \"**Этапы canary rollout [DEP-001]:**\\n\\n| Этап | Трафик | Длительность |\\n|---|---|---|\\n| 1 | 5% | 10 минут |\\n| 2 | 25% | 15 минут |\\n| 3 | 50% | 15 минут |\\n| 4 | 100% | после прохождения всех gates |\\n\\nИтого до полного promotion — около 40 минут при отсутствии нарушений.\\n\\n**Условия прохождения gates [DEP-001]:**\\n- Canary сравнивается с baseline по success rate, p95 latency, CPU, memory, saturation и специфическим метрикам сервиса.\\n- Минимальная выборка — 1000 запросов на этап; при низком трафике окно увеличивается.\\n- Автоматический rollback при: росте error rate >0.5 п.п. к baseline, p95 latency >120% baseline, CPU >85% в течение 5 минут, memory >90% limit, любом SEV-1 сигнале. Для payments — failed payments >1%, для Kafka — lag >10000 на partition.\\n- Argo Rollouts анализирует метрики каждую минуту; три последовательных нарушения запускают откат к стабильному ReplicaSet. Откат должен начаться не позднее 5 минут после нарушения.\\n- При отсутствии метрик rollout приостанавливается — отсутствие данных не считается успехом.\\n\\n**Дополнительно [DEP-001]:** Git revision и image digest фиксируются в change ticket; при израсходовании ≥100% error budget включается feature freeze (кроме reliability/security fixes); владелец Release Engineering может остановить promotion в любой момент.\\n\\nИсточник: [DEP-001]\", \"retrieved_context\": \"[DEP-001] Canary rollout и автоматические правила rollback\\n\\nРелиз начинается с 5% трафика в течение 10 минут, затем 25% на 15 минут, 50% на 15 минут и 100% после прохождения всех gates. Canary и baseline сравниваются по success rate, p95 latency, CPU, memory, saturation и специфическим метрикам сервиса. Минимальная выборка — 1000 запросов на этап, для низкого трафика окно увеличивается. Git revision и image digest фиксируются в change ticket. Если израсходовано ≥100% error budget, включается feature freeze, кроме reliability/security fixes. Владелец Release Engineering может остановить promotion в любой момент.\\n[DEP-001] Canary rollout и автоматические правила rollback\\nотсутствии метрик rollout приостанавливается; нельзя считать отсутствие данных успехом. Откат должен начаться не позднее 5 минут после нарушения.\\nКонтроль после rollback. Проверьте kubectl rollout status, фактический image digest, healthy replicas, synthetic probes и восстановление показателей 15 минут. Если код уже изменил схему данных, следуйте expand-contract migration; немедленный откат бинарника допускается только при совместимости. Уведомите дежурного, создайте incident ticket с причиной gate failure, временем и ссылкой на dashboard. Повторный rollout требует исправления и review владельца сервиса. Еженедельно Release Engineering анализирует change failure rate, rollback duration и случаи ручного override; все исключения согласуются с SRE Lead. Перед promotion проверяется, что baseline replica не получила новую конфигурацию одновременно с canary. В случае общей деградации обеих групп используется абсолютный SLO gate. После завершения rollout оператор удаляет временный override и проверяет запись результата анализа.\\n[DEP-001] Canary rollout и автоматические правила rollback\\n≥100% error budget, включается feature freeze, кроме reliability/security fixes. Владелец Release Engineering может остановить promotion в любой момент.\\nАвтоматические gates: rollback при росте error rate >0.5 процентного пункта относительно baseline, p95 latency >120% baseline, CPU >85% в течение 5 минут, memory >90% limit либо любом SEV-1 сигнале. Для payments дополнительный gate failed payments >1%, для Kafka lag >10000 на partition. Argo Rollouts анализирует метрики каждую минуту, три последовательных нарушения инициируют rollback к стабильному ReplicaSet. При отсутствии метрик rollout приостанавливается; нельзя считать отсутствие данных успехом. Откат должен начаться не позднее 5 минут после нарушения.\\n[DEP-002] Миграции базы данных без остановки: expand-contract\\nCHECK constraint добавляется NOT VALID, затем VALIDATE CONSTRAINT отдельно. Прогресс, число ошибок и время backfill публикуются в dashboard.\\nContract выполняется после 7 суток стабильной работы и отсутствия обращений к старому полю. Владелец убеждается, что старые версии приложения удалены, резервная копия восстановима, telemetry подтверждает отсутствие legacy reads. Drop column проводится отдельным change с согласованием DBA. До contract rollback заключается в переключении feature flag и откате бинарника, после удаления данных требуется restore либо forward fix. По завершении проверьте p95 query latency, CPU <65%, replication lag <5 секунд и smoke writes. Change ticket содержит SQL checksum, результаты сверки и владельца каждого этапа. Перед backfill сделайте dry-run оценки числа строк и WAL объёма в staging. Длинные транзакции старых версий могут удерживать xmin, поэтому контролируйте age и autovacuum. После переключения чтения выполняйте выборочную сверку по диапазонам первичных ключей.\\n[DEP-002] Миграции базы данных без остановки: expand-contract\\nlock_timeout='2s' и statement_timeout='30s' для коротких DDL. Database Reliability согласует окно и rollback план, даже если миграция выполняется online.\\nBackfill выполняется пакетами по 1000 строк с commit между пакетами и паузой 100 мс. При CPU >70%, replication lag >10 секунд или lock wait >2 секунд приостановите job, возобновите с сохранённого cursor. Второй релиз вводит dual-write и сравнивает новое и старое поле, после достижения consistency ≥99.99% переключает чтение feature flag. Уникальные ограничения сначала проверяются на дубли, CHECK constraint добавляется NOT VALID, затем VALIDATE CONSTRAINT отдельно. Прогресс, число ошибок и время backfill публикуются в dashboard.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_be220344-0b6c-4c91-bd6e-d7f3d6c62046"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Этапы rollout и их длительность точно соответствуют контексту. Дополнительные утверждения ответа также подтверждены DEP-001; ссылка указывает на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1601,
+        "output": 70,
+        "total": 1671
+      },
+      "costDetails": {
+        "total": 0.00019510000000000003
+      },
+      "endTime": "2026-12-23T08:29:10.406174+00:00",
+      "traceId": "d3a648abfbea4656a1565b357c6fc866",
+      "parentObservationId": "d3a648abfbea4656",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-31",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.35722304200317,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2357.22304200317
+      }
+    }
+  ]
+}

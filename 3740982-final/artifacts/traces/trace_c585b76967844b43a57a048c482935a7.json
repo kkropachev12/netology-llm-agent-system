@@ -1,0 +1,87 @@
+{
+  "id": "c585b76967844b43a57a048c482935a7",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:26:52.728617+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-09",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-09",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Порог и команда проверки offsets точно подтверждены RB-KAFKA-001. Дополнительные рекомендации и критерии восстановления также подтверждены контекстом; ссылка на PM-2026-04 соответствует описанному инциденту.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.00031240000000000006,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Порог и команда проверки offsets точно подтверждены RB-KAFKA-001. Дополнительные рекомендации и критерии восстановления также подтверждены контекстом; ссылка на PM-2026-04 соответствует описанному инциденту.\"}"
+  },
+  "observations": [
+    {
+      "id": "c585b76967844b43",
+      "traceId": "c585b76967844b43a57a048c482935a7",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:26:52.728617+00:00",
+      "endTime": "2026-12-23T08:26:54.788083+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-09",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.059460583004693,
+      "input": "Judge RAG-09",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Порог и команда проверки offsets точно подтверждены RB-KAFKA-001. Дополнительные рекомендации и критерии восстановления также подтверждены контекстом; ссылка на PM-2026-04 соответствует описанному инциденту.\"}"
+    },
+    {
+      "id": "af0fd4dfea64475c",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:26:52.729016+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_8f0e7749-549b-4598-a325-2732bb8eb0e6"
+        },
+        {
+          "content": "{\"question\": \"Какой порог ConsumerLagHigh и как проверить offsets группы Kafka?\", \"expected_facts\": [\"lag >10000 на partition 5 минут или возраст >60 секунд\", \"kafka-consumer-groups.sh --describe --group\"], \"answer\": \"**Порог алерта ConsumerLagHigh** [RB-KAFKA-001]:\\n\\n- lag > 10 000 сообщений на partition в течение 5 минут, **либо**\\n- возраст старейшего сообщения > 60 секунд.\\n\\n**Как проверить offsets группы:**\\n\\n```\\nkafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group billing-events\\n```\\n\\nСравните по каждой partition: `CURRENT-OFFSET`, `LOG-END-OFFSET` и `LAG`. Дополнительно проверьте consumer throughput, время обработки, ошибки downstream и число rebalance [RB-KAFKA-001].\\n\\n**Интерпретация:**\\n- отстаёт одна partition → вероятен skew ключей;\\n- отставание равномерно по всем → недостаточная производительность группы;\\n- проверьте `under_replicated_partitions` и состояние брокеров.\\n\\n**Критерии восстановления:** lag снижается не менее 1000 сообщений/мин, затем < 1000 на partition и возраст < 10 секунд в течение 15 минут; rebalance < 1 за 10 минут, нет ошибок commit и дублей событий. При lag > 100 000 или возрасте > 10 минут — SEV-2 и эскалация владельцу потока [RB-KAFKA-001].\\n\\n**Важно:** не делайте reset-offsets без согласования с бизнесом — возможны потеря или дублирование событий. Если обработка батча превышает `max.poll.interval.ms` (300000), уменьшите `max.poll.records` до 200; для снижения rebalance используйте cooperative-sticky assignor и `group.instance.id` [RB-KAFKA-001].\\n\\nПохожий кейс: 9 апреля 2026 SEV-2 на billing-events — lag до 420 000, причина — eager assignor и `max.poll.records=1000` при обработке батча до 340 с [PM-2026-04].\", \"retrieved_context\": \"[RB-KAFKA-001] Kafka: consumer lag и rebalance\\n\\nConsumerLagHigh возникает при lag >10000 сообщений на partition в течение 5 минут либо возраст старейшего сообщения >60 секунд. Выполните kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group billing-events; сравните CURRENT-OFFSET, LOG-END-OFFSET и LAG по partition. Проверьте consumer throughput, время обработки, ошибки downstream и число rebalance. Если отстаёт одна partition, вероятен skew ключей; если все равномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nбез согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\nПроверка. Lag должен уменьшаться не менее 1000 сообщений/мин, затем быть <1000 на partition и возраст <10 секунд на протяжении 15 минут. Проверьте число rebalance <1 за 10 минут, отсутствие ошибок commit и duplicate events. Сверьте количество обработанных billing событий с producer counters, проверьте DLQ и задержку end-to-end. При lag >100000 либо возрасте >10 минут назначьте SEV-2 и эскалируйте владельцу потока. Зафиксируйте начальный и конечный offsets, изменения consumer config и графики. Capacity review включает план роста partitions и бюджет времени обработки. Если consumer group использует transactional processing, проверьте read_committed и lag относительно last stable offset. Длинные транзакции producer могут выглядеть как отставание потребителя. При реконфигурации убедитесь, что все участники группы поддерживают совместимый протокол assignment и не меняют group ID.\\n[PM-2026-04] Postmortem Kafka: задержка из-за partition rebalance\\npartitions при каждом превышении poll interval. Reset offsets не использовался; сверка ledger подтвердила отсутствие потерь и повторных начислений.\\nКорректирующие действия. До 20 апреля добавлены тест slow dependency (p99 2 секунды), ограничение batch processing <240 секунд, графики rebalance count и poll duration. Canary gate блокирует rollout при >1 rebalance за 10 минут или lag >10000 на partition. Kafka consumer config стандартизирован: max.poll.records 200, cooperative-sticky assignor, group.instance.id для статического состава. Владелец Streaming Platform проводит ежемесячный replay test с 500000 событий. Проверка после исправления показала восстановление backlog за 7 минут и отсутствие duplicate events. Повторная проверка показала, что даже при остановке одного consumer backlog не превышает допустимый возраст. Для каждого downstream вызова задан deadline, превышение отправляет сообщение в retry queue. Повторная обработка использует прежний event_id для дедупликации. Итог проверки фиксируется в реестре изменений команды.\\n[PM-2026-04] Postmortem Kafka: задержка из-за partition rebalance\\n\\n9 апреля 2026 с 12:10 до 12:48 UTC billing-events consumer group испытала SEV-2, MTTR 38 минут. Lag вырос до 420000 сообщений, максимальный возраст 11 минут, начисления задерживались без потери данных. Trigger — rollout consumer 3.8.1 с eager assignor и увеличенным max.poll.records до 1000. Обработка батча заняла до 340 секунд при max.poll.interval.ms 300000, вызвав непрерывные rebalances. Алерт ConsumerLagHigh пришёл в 12:15, владелец Streaming Platform подтвердил, что brokers healthy и under-replicated partitions равно нулю.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nравномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\nМитигация. Увеличивайте число consumers до числа partitions, поскольку дополнительные consumers будут простаивать. Для горячей partition проверьте распределение ключей, при необходимости согласуйте новую схему partitioning с владельцем. Если обработка батча превышает max.poll.interval.ms (300000), уменьшите max.poll.records до 200 и проверьте внешние таймауты. Используйте cooperative-sticky assignment и static membership group.instance.id, чтобы уменьшить rebalance. Не выполняйте reset-offsets без согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nбез согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\nПроверка. Lag должен уменьшаться не менее 1000 сообщений/мин, затем быть <1000 на partition и возраст <10 секунд на протяжении 15 минут. Проверьте число rebalance <1 за 10 минут, отсутствие ошибок commit и duplicate events. Сверьте количество обработанных billing событий с producer counters, проверьте DLQ и задержку end-to-end. При lag >100000 либо возрасте >10 минут назначьте SEV-2 и эскалируйте владельцу потока. Зафиксируйте начальный и конечный offsets, изменения consumer config и графики. Capacity review включает план роста partitions и бюджет времени обработки. Если consumer group использует transactional processing, проверьте read_committed и lag относительно last stable offset. Длинные транзакции producer могут выглядеть как отставание потребителя. При реконфигурации убедитесь, что все участники группы поддерживают совместимый протокол assignment и не меняют group ID.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nравномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\nМитигация. Увеличивайте число consumers до числа partitions, поскольку дополнительные consumers будут простаивать. Для горячей partition проверьте распределение ключей, при необходимости согласуйте новую схему partitioning с владельцем. Если обработка батча превышает max.poll.interval.ms (300000), уменьшите max.poll.records до 200 и проверьте внешние таймауты. Используйте cooperative-sticky assignment и static membership group.instance.id, чтобы уменьшить rebalance. Не выполняйте reset-offsets без согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\n\\nConsumerLagHigh возникает при lag >10000 сообщений на partition в течение 5 минут либо возраст старейшего сообщения >60 секунд. Выполните kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group billing-events; сравните CURRENT-OFFSET, LOG-END-OFFSET и LAG по partition. Проверьте consumer throughput, время обработки, ошибки downstream и число rebalance. Если отстаёт одна partition, вероятен skew ключей; если все равномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\n\\nДиагностика PostgreSQL. Алерт PGHighCPU возникает при CPU >85% дольше 5 минут, PGReplicationLag — при lag >30 секунд дольше 3 минут. Откройте Grafana PostgreSQL Overview, сравните iowait, число активных соединений, transaction rate и slow queries. Выполните SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle'; затем проверьте pg_stat_statements по total_exec_time. Не сбрасывайте статистику и не выполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nвыполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\nРепликация. SELECT application_name, state, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) FROM pg_stat_replication; сравните отставание в байтах и времени. Lag >120 секунд требует SEV-2 и запрета переключения чтения на эту реплику. Проверьте свободное место WAL (минимум 20%), сеть и I/O диска реплики. Если растёт число долгих транзакций, согласуйте отмену конкретного запроса с владельцем: SELECT pg_cancel_backend(pid); завершение соединения допустимо только после оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_fa5620a8-c5d2-4976-b47d-60c17a27b32c"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Порог и команда проверки offsets точно подтверждены RB-KAFKA-001. Дополнительные рекомендации и критерии восстановления также подтверждены контекстом; ссылка на PM-2026-04 соответствует описанному инциденту.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2719,
+        "output": 81,
+        "total": 2800
+      },
+      "costDetails": {
+        "total": 0.00031240000000000006
+      },
+      "endTime": "2026-12-23T08:26:54.783599+00:00",
+      "traceId": "c585b76967844b43a57a048c482935a7",
+      "parentObservationId": "c585b76967844b43",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-09",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.054587165999692,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2054.587165999692
+      }
+    }
+  ]
+}

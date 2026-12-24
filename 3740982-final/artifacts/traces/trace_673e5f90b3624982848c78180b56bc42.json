@@ -1,0 +1,87 @@
+{
+  "id": "673e5f90b3624982848c78180b56bc42",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:46.648919+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-17",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-17",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены ARC-PAY-001; ожидаемые пороги и длительность открытия указаны верно. Ссылка ведёт на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001771,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены ARC-PAY-001; ожидаемые пороги и длительность открытия указаны верно. Ссылка ведёт на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "673e5f90b3624982",
+      "traceId": "673e5f90b3624982848c78180b56bc42",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:46.648919+00:00",
+      "endTime": "2026-12-23T08:27:48.555340+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-17",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.906417957994563,
+      "input": "Judge RAG-17",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены ARC-PAY-001; ожидаемые пороги и длительность открытия указаны верно. Ссылка ведёт на подтверждающий документ.\"}"
+    },
+    {
+      "id": "de628e7c38c54db8",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:46.649282+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_0218f7d7-bfca-435f-a5c8-345ba650d38d"
+        },
+        {
+          "content": "{\"question\": \"Какие пороги circuit breaker платёжного provider и как долго он открыт?\", \"expected_facts\": [\"20 ошибок подряд или 50% на 100 запросов\", \"30 секунд\"], \"answer\": \"**Пороги circuit breaker платёжного provider** [ARC-PAY-001]:\\n\\n- Открывается на **30 секунд** после **20 ошибок подряд** либо при **50% ошибок на 100 запросов**.\\n- Повторяются только идемпотентные операции с backoff **100, 300 и 900 мс**.\\n- Таймаут внешнего provider — **2 секунды**; цель надёжности Platinum 99.99%, p95 создания платежа <350 мс.\\n\\n**Как долго он открыт сейчас** — данных нет. В документации указана только длительность окна размыкания (30 с), но текущее состояние breaker (открыт/закрыт и с какого момента) в базе знаний не отражено. Для этого нужны метрики/алерты Payments Engineering — уточните, и я подскажу, где их смотреть.\\n\\nИсточник: [ARC-PAY-001]\", \"retrieved_context\": \"[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\\n[RB-ING-001] Nginx Ingress: диагностика HTTP 502 и 504\\nport и targetPort. Если endpoints отсутствуют, исследуйте readiness и selector. Владелец Network Platform координирует проверку с владельцем backend.\\nДиагностика пути. Из диагностического pod выполните curl -sS -o /dev/null -w '%{http_code} %{time_total}' http://SERVICE:PORT/healthz, проверьте DNS через nslookup. При 502 проверьте connection refused, TLS handshake, reset и протокол upstream. При 504 сравните proxy_read_timeout (по умолчанию 30 секунд), p99 backend и зависимые базы. Не увеличивайте таймаут без анализа; длинные запросы могут исчерпать connection pool. Проверьте NetworkPolicy и недавние rollout. Если backend недоступен, откатите его или выведите нездоровые endpoints штатной readiness.\\n[ARC-PAY-001] Архитектура Billing и Payments\\n\\nПлатёжный REST API принимает POST /v1/payments с обязательным Idempotency-Key. Gateway проверяет OAuth2 scope payments:write, затем payments-api создаёт запись payment в PostgreSQL и событие outbox в одной ACID транзакции. Повторный запрос с тем же ключом возвращает прежний payment_id в течение 24 часов, несовпадающий payload отклоняется HTTP 409. Billing-worker публикует outbox в Kafka topic billing.events.v1 с ключом payment_id, consumer ведёт дедупликацию по event_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\n[SLA-002] Политика error budget и заморозка релизов\\nчасов. Для малонагруженных сервисов учитывают synthetic probes. Дежурный назначает ответственного и подтверждает источник деградации прежде чем менять пороги.\\nПороги принятия решений. Когда израсходовано 50% бюджета, владелец сервиса обязан провести анализ риска ближайших изменений. При 75% запрещены рискованные rollout без согласования SRE Lead. При 100% и выше вводится feature freeze: разрешены только исправления надёжности и безопасности. Исключение оформляет Incident Commander вместе с владельцем продукта, с указанием ожидаемого влияния, периода и плана отката. Проверка статуса выполняется каждый день в 10:00 UTC дежурным SRE. Если прогноз потребления превышает 100%, выпуск крупных изменений переносится на следующее окно.\\n[PM-2026-02] Postmortem Redis: шторм failover в кластере\\n8 минут. Алерт RedisClusterState сработал в 16:06, команда Platform Cache начала проверку CLUSTER NODES и сетевых packet drops.\\nРазбор. В 16:12 инженеры остановили автоматическое перемещение slots, в 16:16 увеличили cluster-node-timeout до 5000 мс через согласованное изменение, в 16:19 сетевой инженер откатил firmware. К 16:21 master replicas стабилизировались, hit rate вернулся к 96% к 16:28. Первопричина — таймаут failover ниже наблюдаемого p99 межзонной задержки при maintenance и отсутствие cooldown. Процедура rollout сетевых изменений не учитывала quorums Redis. Автоматический reshard дополнительно увеличивал нагрузку в ходе failover. Владелец зафиксировал метрики только в агрегированном виде.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_2356c02e-f281-4e8c-bd41-d7bdcb34bf1b"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все фактические утверждения ответа подтверждены ARC-PAY-001; ожидаемые пороги и длительность открытия указаны верно. Ссылка ведёт на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1416,
+        "output": 71,
+        "total": 1487
+      },
+      "costDetails": {
+        "total": 0.0001771
+      },
+      "endTime": "2026-12-23T08:27:48.546315+00:00",
+      "traceId": "673e5f90b3624982848c78180b56bc42",
+      "parentObservationId": "673e5f90b3624982",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-17",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.8970472920045722,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1897.0472920045722
+      }
+    }
+  ]
+}

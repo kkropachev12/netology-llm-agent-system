@@ -1,0 +1,87 @@
+{
+  "id": "01ee8302930244ffa8ee024b7e4b4f7d",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:01.497477+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-07",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-07",
+  "output": "{\"faithfulness\":0.98,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ожидаемые пороги и действия при lag >120 секунд отражены верно и подтверждены RB-PG-001. Дополнительные рекомендации также в основном подтверждены контекстом; однако утверждение о вероятном источнике CPU на primary не подтверждено явно.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0003656,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":0.98,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ожидаемые пороги и действия при lag >120 секунд отражены верно и подтверждены RB-PG-001. Дополнительные рекомендации также в основном подтверждены контекстом; однако утверждение о вероятном источнике CPU на primary не подтверждено явно.\"}"
+  },
+  "observations": [
+    {
+      "id": "01ee8302930244ff",
+      "traceId": "01ee8302930244ffa8ee024b7e4b4f7d",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:01.497477+00:00",
+      "endTime": "2026-12-23T08:27:03.507164+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-07",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.009681959003501,
+      "input": "Judge RAG-07",
+      "output": "{\"faithfulness\":0.98,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ожидаемые пороги и действия при lag >120 секунд отражены верно и подтверждены RB-PG-001. Дополнительные рекомендации также в основном подтверждены контекстом; однако утверждение о вероятном источнике CPU на primary не подтверждено явно.\"}"
+    },
+    {
+      "id": "cf8cf0b88e1844c8",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:01.498038+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_14b6070e-d822-4473-a6a0-ccf2bc88e694"
+        },
+        {
+          "content": "{\"question\": \"PostgreSQL CPU 91% и replication lag 130 секунд: каковы пороги и что сделать с read replica?\", \"expected_facts\": [\"CPU >85% 5 минут\", \"PGReplicationLag: lag >30 секунд дольше 3 минут\", \"lag >120 секунд — SEV-2, запрет переключения чтения на реплику\"], \"answer\": \"**Пороги (алерты) [RB-PG-001]:**\\n- **PGHighCPU** — CPU >85% дольше 5 минут. У вас 91% → алерт активен.\\n- **PGReplicationLag** — lag >30 с дольше 3 минут. У вас 130 с → многократное превышение.\\n- **Lag >120 с — требует SEV-2** и **запрета переключения чтения на эту реплику** [RB-PG-001].\\n\\n**Что сделать с read replica:**\\n1. **Немедленно исключите реплику из read endpoint** — при lag >120 с переключать на неё чтение нельзя [RB-PG-001].\\n2. Замерьте отставание в байтах и времени:\\n   `SELECT application_name, state, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) FROM pg_stat_replication;` [RB-PG-001]\\n3. Проверьте на реплике: **свободное место под WAL (минимум 20%)**, сеть и I/O диска [RB-PG-001].\\n4. Если растёт число долгих транзакций — согласуйте с владельцем отмену конкретного запроса: `SELECT pg_cancel_backend(pid);`; завершение соединения — только после оценки незавершённой транзакции [RB-PG-001].\\n5. При saturation pool — уменьшите concurrency приложения; при недоступности реплики — снимите её из read endpoint [RB-PG-001].\\n\\n**По CPU 91% (источник проблемы, вероятно, на primary):**\\n- Grafana PostgreSQL Overview: iowait, активные соединения, transaction rate, slow queries [RB-PG-001].\\n- `SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle';` и `pg_stat_statements` по `total_exec_time` [RB-PG-001].\\n- **Не сбрасывайте статистику и не запускайте EXPLAIN ANALYZE тяжёлых production-запросов** [RB-PG-001].\\n- Блокировки — через `pg_locks` и владельца блокирующей транзакции [RB-PG-001].\\n- `max_connections` вслепую не поднимать; проверьте PgBouncer active/waiting и лимит 80% соединений [RB-PG-001].\\n\\n**Критерии восстановления:** CPU <65%, lag <5 с, очередь соединений = 0 в течение 15 минут; failover — только при replay_lag <5 с, наличии резервной копии и согласовании с Incident Commander. Если восстановление не подтверждено за 20 минут — эскалация руководителю Database Reliability [RB-PG-001].\\n\\nВладелец инцидента — **Database Reliability** [RB-PG-001].\", \"retrieved_context\": \"[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nвыполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\nРепликация. SELECT application_name, state, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) FROM pg_stat_replication; сравните отставание в байтах и времени. Lag >120 секунд требует SEV-2 и запрета переключения чтения на эту реплику. Проверьте свободное место WAL (минимум 20%), сеть и I/O диска реплики. Если растёт число долгих транзакций, согласуйте отмену конкретного запроса с владельцем: SELECT pg_cancel_backend(pid); завершение соединения допустимо только после оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\n\\nДиагностика PostgreSQL. Алерт PGHighCPU возникает при CPU >85% дольше 5 минут, PGReplicationLag — при lag >30 секунд дольше 3 минут. Откройте Grafana PostgreSQL Overview, сравните iowait, число активных соединений, transaction rate и slow queries. Выполните SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle'; затем проверьте pg_stat_statements по total_exec_time. Не сбрасывайте статистику и не выполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nпосле оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\nВосстановление. Не повышайте max_connections вслепую; проверьте PgBouncer active/waiting и лимит 80% соединений. Для failover убедитесь, что replay_lag <5 секунд и есть резервная копия, согласуйте с Incident Commander. После устранения причины CPU должен быть <65%, lag <5 секунд, очередь соединений равна нулю в течение 15 минут. Выполните проверку чтения и записи на синтетическом заказе, сравните p95 транзакций с базовой линией. Сохраните графики CPU, pg_stat_activity без текста персональных запросов и историю действий. Если восстановление не подтверждено за 20 минут, эскалируйте руководителю Database Reliability. При обнаружении роста temp_files проверьте work_mem и наличие сортировок на диске, сопоставив это с I/O saturation. Для анализа статистики используйте короткие выборки и ограничение statement_timeout до пяти секунд. Индексы создаются только после контроля плана запроса на копии данных.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\\n[DEP-002] Миграции базы данных без остановки: expand-contract\\nCHECK constraint добавляется NOT VALID, затем VALIDATE CONSTRAINT отдельно. Прогресс, число ошибок и время backfill публикуются в dashboard.\\nContract выполняется после 7 суток стабильной работы и отсутствия обращений к старому полю. Владелец убеждается, что старые версии приложения удалены, резервная копия восстановима, telemetry подтверждает отсутствие legacy reads. Drop column проводится отдельным change с согласованием DBA. До contract rollback заключается в переключении feature flag и откате бинарника, после удаления данных требуется restore либо forward fix. По завершении проверьте p95 query latency, CPU <65%, replication lag <5 секунд и smoke writes. Change ticket содержит SQL checksum, результаты сверки и владельца каждого этапа. Перед backfill сделайте dry-run оценки числа строк и WAL объёма в staging. Длинные транзакции старых версий могут удерживать xmin, поэтому контролируйте age и autovacuum. После переключения чтения выполняйте выборочную сверку по диапазонам первичных ключей.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nвыполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\nРепликация. SELECT application_name, state, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) FROM pg_stat_replication; сравните отставание в байтах и времени. Lag >120 секунд требует SEV-2 и запрета переключения чтения на эту реплику. Проверьте свободное место WAL (минимум 20%), сеть и I/O диска реплики. Если растёт число долгих транзакций, согласуйте отмену конкретного запроса с владельцем: SELECT pg_cancel_backend(pid); завершение соединения допустимо только после оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\n\\nДиагностика PostgreSQL. Алерт PGHighCPU возникает при CPU >85% дольше 5 минут, PGReplicationLag — при lag >30 секунд дольше 3 минут. Откройте Grafana PostgreSQL Overview, сравните iowait, число активных соединений, transaction rate и slow queries. Выполните SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle'; затем проверьте pg_stat_statements по total_exec_time. Не сбрасывайте статистику и не выполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nпосле оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\nВосстановление. Не повышайте max_connections вслепую; проверьте PgBouncer active/waiting и лимит 80% соединений. Для failover убедитесь, что replay_lag <5 секунд и есть резервная копия, согласуйте с Incident Commander. После устранения причины CPU должен быть <65%, lag <5 секунд, очередь соединений равна нулю в течение 15 минут. Выполните проверку чтения и записи на синтетическом заказе, сравните p95 транзакций с базовой линией. Сохраните графики CPU, pg_stat_activity без текста персональных запросов и историю действий. Если восстановление не подтверждено за 20 минут, эскалируйте руководителю Database Reliability. При обнаружении роста temp_files проверьте work_mem и наличие сортировок на диске, сопоставив это с I/O saturation. Для анализа статистики используйте короткие выборки и ограничение statement_timeout до пяти секунд. Индексы создаются только после контроля плана запроса на копии данных.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\n\\nConsumerLagHigh возникает при lag >10000 сообщений на partition в течение 5 минут либо возраст старейшего сообщения >60 секунд. Выполните kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group billing-events; сравните CURRENT-OFFSET, LOG-END-OFFSET и LAG по partition. Проверьте consumer throughput, время обработки, ошибки downstream и число rebalance. Если отстаёт одна partition, вероятен skew ключей; если все равномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nбез согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\nПроверка. Lag должен уменьшаться не менее 1000 сообщений/мин, затем быть <1000 на partition и возраст <10 секунд на протяжении 15 минут. Проверьте число rebalance <1 за 10 минут, отсутствие ошибок commit и duplicate events. Сверьте количество обработанных billing событий с producer counters, проверьте DLQ и задержку end-to-end. При lag >100000 либо возрасте >10 минут назначьте SEV-2 и эскалируйте владельцу потока. Зафиксируйте начальный и конечный offsets, изменения consumer config и графики. Capacity review включает план роста partitions и бюджет времени обработки. Если consumer group использует transactional processing, проверьте read_committed и lag относительно last stable offset. Длинные транзакции producer могут выглядеть как отставание потребителя. При реконфигурации убедитесь, что все участники группы поддерживают совместимый протокол assignment и не меняют group ID.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_87b0daf0-[REDACTED_NUMBER]-96ece7a70184"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":0.98,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ожидаемые пороги и действия при lag >120 секунд отражены верно и подтверждены RB-PG-001. Дополнительные рекомендации также в основном подтверждены контекстом; однако утверждение о вероятном источнике CPU на primary не подтверждено явно.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 3216,
+        "output": 88,
+        "total": 3304
+      },
+      "costDetails": {
+        "total": 0.0003656
+      },
+      "endTime": "2026-12-23T08:27:03.502201+00:00",
+      "traceId": "01ee8302930244ffa8ee024b7e4b4f7d",
+      "parentObservationId": "01ee8302930244ff",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-07",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.0041661670038593,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2004.1661670038593
+      }
+    }
+  ]
+}

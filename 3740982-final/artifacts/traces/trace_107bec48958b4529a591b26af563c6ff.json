@@ -1,0 +1,87 @@
+{
+  "id": "107bec48958b4529a591b26af563c6ff",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:28:51.196646+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-27",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-27",
+  "output": "{\"faithfulness\":0.94,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ожидаемые факты верно отражены: JWKS не был опубликован до переключения signer, исправление предусматривает публикацию за 24 часа и overlap 48 часов. Основные дополнительные детали ответа подтверждены контекстом и корректно процитированы. Небольшое расхождение: контекст говорит, что публикация не прошла после ошибки CI, но не уточняет, что именно ошибка CI вызвала сбой.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0003594,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":0.94,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ожидаемые факты верно отражены: JWKS не был опубликован до переключения signer, исправление предусматривает публикацию за 24 часа и overlap 48 часов. Основные дополнительные детали ответа подтверждены контекстом и корректно процитированы. Небольшое расхождение: контекст говорит, что публикация не прошла после ошибки CI, но не уточняет, что именно ошибка CI вызвала сбой.\"}"
+  },
+  "observations": [
+    {
+      "id": "107bec48958b4529",
+      "traceId": "107bec48958b4529a591b26af563c6ff",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:28:51.196646+00:00",
+      "endTime": "2026-12-23T08:28:54.519914+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-27",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 3.3232616250024876,
+      "input": "Judge RAG-27",
+      "output": "{\"faithfulness\":0.94,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ожидаемые факты верно отражены: JWKS не был опубликован до переключения signer, исправление предусматривает публикацию за 24 часа и overlap 48 часов. Основные дополнительные детали ответа подтверждены контекстом и корректно процитированы. Небольшое расхождение: контекст говорит, что публикация не прошла после ошибки CI, но не уточняет, что именно ошибка CI вызвала сбой.\"}"
+    },
+    {
+      "id": "edd8b6fa03fe45f6",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:28:51.197020+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_0473bea2-5a7e-43dc-bd70-2ea959b7cc85"
+        },
+        {
+          "content": "{\"question\": \"Почему истёк JWT signing key в марте и как исправили rotation?\", \"expected_facts\": [\"JWKS не опубликован до смены signer\", \"публикация за 24 часа, overlap 48 часов\"], \"answer\": \"**Что произошло (3 марта 2026, SEV-1, MTTR 34 мин)**\\n\\nРотация ключа Vault Transit не завершилась: публикация нового `kid` в JWKS не прошла после ошибки CI, а старый ключ достиг срока окончания. В результате auth-service с 07:40 до 08:14 UTC не мог выдавать валидные JWT — ошибка `invalid_kid` затронула 61% login и refresh в двух регионах. Алерт об истечении за 7 дней был подавлен на maintenance и не восстановлен; дежурный заметил всплеск 401 только в 07:43 [PM-2026-03].\\n\\n**Root cause**\\n\\nPipeline переключал signer независимо от подтверждения публикации JWKS, а мониторинг не проверял соответствие `kid`. До исправления алерт отслеживал срок сертификата endpoint, но не срок ключа подписания [PM-2026-03].\\n\\n**Как исправили rotation**\\n\\n- Введён двухфазный rotation: публикация JWKS за 24 часа → проверка всех регионов → переключение signer; overlap 48 часов [PM-2026-03].\\n- Алерты expiry за 14, 7 и 1 день больше не подавляются общим maintenance [PM-2026-03].\\n- Добавлен synthetic verifier каждые 60 секунд с проверкой `kid` и срока ключа; CI блокирует переключение без подтверждения [PM-2026-03].\\n- Проверки срока сертификата и срока ключа подписания теперь независимы; в evidence pipeline сохраняет `kid` и время публикации без выгрузки закрытого ключа; откат использует только ещё действующий ключ [PM-2026-03].\\n- Identity Engineering закрыла меры 12 марта и провела rehearsal с просроченным тестовым ключом; на ежеквартальном security review проверяется rotation evidence [PM-2026-03].\\n\\nЦелевой регламент совпадает: ротация JWT signing keys каждые 90 дней, публикация в JWKS за 24 часа, overlap минимум 48 часов, cache TTL 5 минут, алерты за 14/7/1 день [ARC-AUTH-001]; общая политика Vault — 90 дней с overlap 24 часа и canary-проверкой [SEC-001].\\n\\nКомпрометации не было: восстановление не требовало раскрытия private keys, Security подтвердил целостность аудита [PM-2026-03].\", \"retrieved_context\": \"[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nвосстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\nВременная шкала. В 07:52 команда сравнила kid выдаваемых JWT с JWKS без логирования токенов. В 07:56 опубликован новый public key, в 08:00 принудительно обновлён cache verifier штатным rollout, в 08:04 проверка synthetic login и refresh прошла во всех регионах. В 08:14 инцидент закрыли после стабилизации. Root cause — pipeline переключал signer независимо от подтверждения публикации JWKS, а monitoring не проверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nпроверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\nМеры. Введён двухфазный rotation: publish JWKS за 24 часа, проверка всех регионов, затем switch signer; overlap 48 часов. Алерты expiry за 14, 7 и 1 день не подавляются общим maintenance. Добавлен synthetic verifier каждые 60 секунд с проверкой kid и срока ключа, CI блокирует переключение без подтверждения. Identity Engineering закончила меры 12 марта и провела rehearsal с просроченным тестовым ключом. Владелец dashboard добавил долю invalid_token по причинам и runbook revoke. На ежеквартальном security review проверяется rotation evidence. До исправления алерт отслеживал срок сертификата endpoint, но не срок ключа подписания. Теперь эти проверки независимы. В evidence pipeline сохраняет kid и время публикации, не выгружая содержимое закрытого ключа. Механизм отката использует только ещё действующий ключ.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\n\\n3 марта 2026 с 07:40 до 08:14 UTC auth-service терял возможность выдавать валидные JWT, SEV-1, MTTR 34 минуты. Ошибка invalid_kid затронула 61% login и refresh в двух регионах. Причина — ротация Vault Transit ключа не завершилась: публикация JWKS нового kid не прошла после ошибки CI, старый ключ достиг срока окончания. Алерт expiry за 7 дней был подавлен на maintenance и не восстановлен. Дежурный заметил всплеск 401 в 07:43, Incident Commander назначен в 07:47. Существующие токены части пользователей оставались валидными.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\nлоги, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\nРотация: статические API keys каждые 30 дней, database static credentials каждые 30 дней, OAuth client secrets каждые 90 дней, JWT signing keys каждые 90 дней. Динамические database leases истекают через 1 час. Ротация проводится с overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается. При компрометации отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования. Не выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nобслуживает три региона, публичный endpoint защищён rate limit 60 запросов/мин на клиента. Владелец Identity Engineering ведёт реестр клиентов.\\nРотация ключей подписи выполняется каждые 90 дней в Vault Transit. Новый публичный ключ публикуется в JWKS за 24 часа до переключения, оба ключа доступны минимум 48 часов после переключения, старый private key выводится из использования. JWKS cache TTL 5 минут, при неизвестном kid разрешено одно немедленное обновление с backoff. До ротации проверяются synthetic login, refresh, logout и проверка подписи во всех регионах. Алерты о сроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\nпереключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\nКритерии восстановления. Использование памяти <75% maxmemory, eviction <10/с, cache hit rate >95%, p99 <5 мс в течение 15 минут. Проверьте CLUSTER INFO и отсутствие failover в событиях, сверяйте redis_connected_clients и rejected_connections. При повторном OOM откатите релиз, изменивший размер значений или TTL. Сохраните INFO memory и агрегированные метрики ключей, исключите содержимое сессий. При недоступности сессий объявите SEV-1, уведомите Auth и Incident Commander, при деградации cache — SEV-2. После стабилизации назначьте пересмотр TTL и capacity planning. Если растёт число expired_keys без роста evicted_keys, проверьте корреляцию сроков TTL. При массовом истечении добавьте jitter до 10% TTL через приложение и оцените нагрузку на исходную базу. Синтетическая проверка включает чтение, создание и естественное истечение тестового ключа.\\n[RB-K8S-001] Kubernetes: CrashLoopBackOff и OOMKilled\\nжизнеспособность процесса, readiness — возможность принимать трафик. Не отключайте liveness глобально, не удаляйте все pod одновременно, соблюдайте PodDisruptionBudget.\\nОткат и контроль. При корреляции с rollout выполните kubectl -n prod rollout undo deployment/APP и kubectl -n prod rollout status deployment/APP --timeout=300s. Убедитесь, что availableReplicas равно desiredReplicas, число рестартов стабильно 15 минут, p95 и error rate вернулись к базовой линии. Если причина — недоступный secret, обновите ссылку через штатный pipeline; не выводите secret в терминал. Если OOM повторяется на старой версии, подключите владельца приложения для профилирования. В тикет приложите события, имя образа, exit code, метрики memory и решение; impact >10% операций классифицируется SEV-2. Проверьте, не исчерпан ли quota namespace и не блокирует ли scheduling affinity. Если pending pods вызваны нехваткой ресурсов, согласуйте масштабирование node pool. Сравнение limit и working set выполняют отдельно для sidecar и основного контейнера, поскольку OOM может происходить в любом из них.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\nKEYS * в production. Сопоставьте всплеск памяти с релизом, изменением TTL и ростом трафика. Владелец — Platform Cache.\\nМитигация. Для cache-only кластеров политика allkeys-lfu, TTL по умолчанию 900 секунд. Для хранилища сессий действует noeviction, удаление ключей вручную запрещено без согласования владельца. При OOM сначала ограничьте прогрев, снизьте параллелизм фоновых задач, проверьте ключи без TTL. Если память >95%, разверните дополнительный shard либо временно увеличьте memory limit при наличии ресурса узла. Не запускайте FLUSHALL, не переключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\n[RB-K8S-001] Kubernetes: CrashLoopBackOff и OOMKilled\\n\\nПри CrashLoopBackOff проверьте kubectl -n prod get pods -o wide, kubectl -n prod describe pod POD, kubectl -n prod logs POD --previous. Exit code 137 и Last State Reason OOMKilled указывают на превышение лимита памяти, exit code 1 часто означает ошибку конфигурации или старта. Проверьте deployment events, image digest, secret references, readiness и liveness probes. Сравните текущий rollout с последним стабильным ReplicaSet. Алерт PodRestartBurst срабатывает при >3 рестартах за 10 минут. При нескольких сервисах на одном узле проверьте NodePressure и eviction events, назначьте владельца Platform Runtime.\\n[RB-K8S-001] Kubernetes: CrashLoopBackOff и OOMKilled\\nза 10 минут. При нескольких сервисах на одном узле проверьте NodePressure и eviction events, назначьте владельца Platform Runtime.\\nOOM и пробы. kubectl top pod POD --containers показывает текущие ресурсы, исторический working set смотрите в Prometheus. Если working set достигает 95% memory limit, проверьте утечку и heap. Временно увеличивать limit можно только при наличии allocatable capacity, задайте requests по p95 и лимит не более 1.5× requests без согласования. При slow startup используйте startupProbe с failureThreshold 30 и periodSeconds 10. Liveness проверяет жизнеспособность процесса, readiness — возможность принимать трафик. Не отключайте liveness глобально, не удаляйте все pod одновременно, соблюдайте PodDisruptionBudget.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_998cc72c-9a78-47e9-8bd0-060e5eada1ae"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":0.94,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ожидаемые факты верно отражены: JWKS не был опубликован до переключения signer, исправление предусматривает публикацию за 24 часа и overlap 48 часов. Основные дополнительные детали ответа подтверждены контекстом и корректно процитированы. Небольшое расхождение: контекст говорит, что публикация не прошла после ошибки CI, но не уточняет, что именно ошибка CI вызвала сбой.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2974,
+        "output": 124,
+        "total": 3098
+      },
+      "costDetails": {
+        "total": 0.0003594
+      },
+      "endTime": "2026-12-23T08:28:54.514478+00:00",
+      "traceId": "107bec48958b4529a591b26af563c6ff",
+      "parentObservationId": "107bec48958b4529",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-27",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 3.317464708998159,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 3317.464708998159
+      }
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "id": "366de53a45de4d74a6a5746fc8dad89c",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:11.054004+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-12",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-12",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ключевые пороги и период стабилизации совпадают с критериями восстановления в контексте. Дополнительные метрики, алерты и рекомендации также подтверждены RB-REDIS-001; ссылка указывает на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0003199,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ключевые пороги и период стабилизации совпадают с критериями восстановления в контексте. Дополнительные метрики, алерты и рекомендации также подтверждены RB-REDIS-001; ссылка указывает на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "366de53a45de4d74",
+      "traceId": "366de53a45de4d74a6a5746fc8dad89c",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:11.054004+00:00",
+      "endTime": "2026-12-23T08:27:13.528054+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-12",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.474056125000061,
+      "input": "Judge RAG-12",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ключевые пороги и период стабилизации совпадают с критериями восстановления в контексте. Дополнительные метрики, алерты и рекомендации также подтверждены RB-REDIS-001; ссылка указывает на подтверждающий документ.\"}"
+    },
+    {
+      "id": "92aa941acc9b4aae",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:11.054297+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_778d4dd2-2298-431d-9adc-0785705c56df"
+        },
+        {
+          "content": "{\"question\": \"Какие показатели Redis памяти и eviction должны стабилизироваться после восстановления?\", \"expected_facts\": [\"память <75% maxmemory\", \"eviction <10/с\", \"hit rate >95%, p99 <5 мс, 15 минут\"], \"answer\": \"После восстановления Redis должны стабилизироваться следующие показатели (критерии восстановления по RB-REDIS-001):\\n\\n**Целевые значения (удерживаются 15 минут):**\\n- Использование памяти — **<75% maxmemory**\\n- Скорость eviction — **<10 evictions/с**\\n- Cache hit rate — **>95%**\\n- p99 latency — **<5 мс**\\n\\n**Дополнительно проверяемые метрики:**\\n- `used_memory_rss` и `mem_fragmentation_ratio` — фрагментация >1.5 при большом RSS означает риск OOM даже при свободном логическом бюджете [RB-REDIS-001]\\n- `redis_connected_clients` и `rejected_connections` — сверяйте, что нет отказов подключений [RB-REDIS-001]\\n- `CLUSTER INFO` и отсутствие failover в событиях [RB-REDIS-001]\\n- Соотношение `expired_keys` и `evicted_keys`: если растёт число expired_keys без роста evicted_keys — проверьте корреляцию сроков TTL; при массовом истечении добавьте jitter до 10% TTL через приложение [RB-REDIS-001]\\n\\n**Пороговые алерты для контекста:** RedisEvictionSpike срабатывает при evicted_keys >100/с в течение 3 минут; память >85% maxmemory в течение 5 минут — повод для разбора [RB-REDIS-001].\\n\\n**После стабилизации:** назначьте пересмотр TTL и capacity planning; сохраните INFO memory и агрегированные метрики ключей (без содержимого сессий) [RB-REDIS-001]. Для cache-кластеров политика allkeys-lfu с TTL по умолчанию 900 с, для сессий — noeviction [RB-REDIS-001].\\n\\nИсточник: [RB-REDIS-001]\", \"retrieved_context\": \"[RB-REDIS-001] Redis: OOM, eviction и память\\nпереключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\nКритерии восстановления. Использование памяти <75% maxmemory, eviction <10/с, cache hit rate >95%, p99 <5 мс в течение 15 минут. Проверьте CLUSTER INFO и отсутствие failover в событиях, сверяйте redis_connected_clients и rejected_connections. При повторном OOM откатите релиз, изменивший размер значений или TTL. Сохраните INFO memory и агрегированные метрики ключей, исключите содержимое сессий. При недоступности сессий объявите SEV-1, уведомите Auth и Incident Commander, при деградации cache — SEV-2. После стабилизации назначьте пересмотр TTL и capacity planning. Если растёт число expired_keys без роста evicted_keys, проверьте корреляцию сроков TTL. При массовом истечении добавьте jitter до 10% TTL через приложение и оцените нагрузку на исходную базу. Синтетическая проверка включает чтение, создание и естественное истечение тестового ключа.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\n\\nПри использовании памяти Redis свыше 85% maxmemory в течение 5 минут проверьте INFO memory, INFO stats, CONFIG GET maxmemory-policy. Алерт RedisEvictionSpike срабатывает при evicted_keys >100/с в течение 3 минут. Проверьте used_memory_rss, mem_fragmentation_ratio, число ключей и hit rate. Значение fragmentation >1.5 при большом RSS указывает на риск OOM даже при свободном логическом бюджете. Используйте SCAN с COUNT 1000 и выборочный MEMORY USAGE, избегайте KEYS * в production. Сопоставьте всплеск памяти с релизом, изменением TTL и ростом трафика. Владелец — Platform Cache.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\nKEYS * в production. Сопоставьте всплеск памяти с релизом, изменением TTL и ростом трафика. Владелец — Platform Cache.\\nМитигация. Для cache-only кластеров политика allkeys-lfu, TTL по умолчанию 900 секунд. Для хранилища сессий действует noeviction, удаление ключей вручную запрещено без согласования владельца. При OOM сначала ограничьте прогрев, снизьте параллелизм фоновых задач, проверьте ключи без TTL. Если память >95%, разверните дополнительный shard либо временно увеличьте memory limit при наличии ресурса узла. Не запускайте FLUSHALL, не переключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\n[PM-2026-02] Postmortem Redis: шторм failover в кластере\\nучитывала quorums Redis. Автоматический reshard дополнительно увеличивал нагрузку в ходе failover. Владелец зафиксировал метрики только в агрегированном виде.\\nПрофилактика. Установлен cluster-node-timeout 5000 мс, запрет reshard при cluster_state != ok, алерт >2 failover за 10 минут. Network Platform добавила проверку latency p99 <100 мс и packet loss <0.1% перед изменениями. До 23 февраля проведены chaos tests с задержкой 800 мс и потерей 1%, кластер не переключался ложно. Для восстановления cache введён rate-limited warmup 1000 ключей/с. Владелец Platform Cache обновил RB-REDIS-001, добавил ручную проверку quorum; результаты reviewed в ежемесячном reliability review. Во время review проверили, что retry Redis клиентов имеет jitter и ограничение 3 попытки. Резкий cache miss переводится в постепенный warmup, чтобы PostgreSQL не получил лавину запросов. В учениях дополнительно измеряли число повторных переключений.\\n[PM-2026-02] Postmortem Redis: шторм failover в кластере\\n\\n11 февраля 2026 с 16:04 до 16:31 UTC Redis cache столкнулся с повторным failover, SEV-2, MTTR 27 минут. Hit rate снизился с 98% до 54%, p99 payments и auth вырос до 2.1 секунды. Потерь persistent session данных не зарегистрировано. Триггером стал сетевой jitter между зонами после обновления firmware; cluster-node-timeout был 1000 мс, что привело к 19 переизбраниям master за 8 минут. Алерт RedisClusterState сработал в 16:06, команда Platform Cache начала проверку CLUSTER NODES и сетевых packet drops.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\n\\nПри использовании памяти Redis свыше 85% maxmemory в течение 5 минут проверьте INFO memory, INFO stats, CONFIG GET maxmemory-policy. Алерт RedisEvictionSpike срабатывает при evicted_keys >100/с в течение 3 минут. Проверьте used_memory_rss, mem_fragmentation_ratio, число ключей и hit rate. Значение fragmentation >1.5 при большом RSS указывает на риск OOM даже при свободном логическом бюджете. Используйте SCAN с COUNT 1000 и выборочный MEMORY USAGE, избегайте KEYS * в production. Сопоставьте всплеск памяти с релизом, изменением TTL и ростом трафика. Владелец — Platform Cache.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\nпереключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\nКритерии восстановления. Использование памяти <75% maxmemory, eviction <10/с, cache hit rate >95%, p99 <5 мс в течение 15 минут. Проверьте CLUSTER INFO и отсутствие failover в событиях, сверяйте redis_connected_clients и rejected_connections. При повторном OOM откатите релиз, изменивший размер значений или TTL. Сохраните INFO memory и агрегированные метрики ключей, исключите содержимое сессий. При недоступности сессий объявите SEV-1, уведомите Auth и Incident Commander, при деградации cache — SEV-2. После стабилизации назначьте пересмотр TTL и capacity planning. Если растёт число expired_keys без роста evicted_keys, проверьте корреляцию сроков TTL. При массовом истечении добавьте jitter до 10% TTL через приложение и оцените нагрузку на исходную базу. Синтетическая проверка включает чтение, создание и естественное истечение тестового ключа.\\n[RB-REDIS-001] Redis: OOM, eviction и память\\nKEYS * в production. Сопоставьте всплеск памяти с релизом, изменением TTL и ростом трафика. Владелец — Platform Cache.\\nМитигация. Для cache-only кластеров политика allkeys-lfu, TTL по умолчанию 900 секунд. Для хранилища сессий действует noeviction, удаление ключей вручную запрещено без согласования владельца. При OOM сначала ограничьте прогрев, снизьте параллелизм фоновых задач, проверьте ключи без TTL. Если память >95%, разверните дополнительный shard либо временно увеличьте memory limit при наличии ресурса узла. Не запускайте FLUSHALL, не переключайте RDB/AOF без проверки диска. Перемещение слотов выполняйте пакетами по 1000 ключей, следя за p99 и replication offset.\\n[RB-K8S-001] Kubernetes: CrashLoopBackOff и OOMKilled\\nза 10 минут. При нескольких сервисах на одном узле проверьте NodePressure и eviction events, назначьте владельца Platform Runtime.\\nOOM и пробы. kubectl top pod POD --containers показывает текущие ресурсы, исторический working set смотрите в Prometheus. Если working set достигает 95% memory limit, проверьте утечку и heap. Временно увеличивать limit можно только при наличии allocatable capacity, задайте requests по p95 и лимит не более 1.5× requests без согласования. При slow startup используйте startupProbe с failureThreshold 30 и periodSeconds 10. Liveness проверяет жизнеспособность процесса, readiness — возможность принимать трафик. Не отключайте liveness глобально, не удаляйте все pod одновременно, соблюдайте PodDisruptionBudget.\\n[RB-K8S-001] Kubernetes: CrashLoopBackOff и OOMKilled\\n\\nПри CrashLoopBackOff проверьте kubectl -n prod get pods -o wide, kubectl -n prod describe pod POD, kubectl -n prod logs POD --previous. Exit code 137 и Last State Reason OOMKilled указывают на превышение лимита памяти, exit code 1 часто означает ошибку конфигурации или старта. Проверьте deployment events, image digest, secret references, readiness и liveness probes. Сравните текущий rollout с последним стабильным ReplicaSet. Алерт PodRestartBurst срабатывает при >3 рестартах за 10 минут. При нескольких сервисах на одном узле проверьте NodePressure и eviction events, назначьте владельца Platform Runtime.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_30ea33c5-3a8b-4690-9ff9-a4c8b471a035"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Все ключевые пороги и период стабилизации совпадают с критериями восстановления в контексте. Дополнительные метрики, алерты и рекомендации также подтверждены RB-REDIS-001; ссылка указывает на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2779,
+        "output": 84,
+        "total": 2863
+      },
+      "costDetails": {
+        "total": 0.0003199
+      },
+      "endTime": "2026-12-23T08:27:13.517306+00:00",
+      "traceId": "366de53a45de4d74a6a5746fc8dad89c",
+      "parentObservationId": "366de53a45de4d74",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-12",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.4630500419953023,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2463.0500419953023
+      }
+    }
+  ]
+}

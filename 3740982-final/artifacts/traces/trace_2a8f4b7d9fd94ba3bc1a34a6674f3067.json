@@ -1,0 +1,87 @@
+{
+  "id": "2a8f4b7d9fd94ba3bc1a34a6674f3067",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:27:54.379808+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-19",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-19",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Указанные периоды — 30 дней для статических API keys и 1 час для динамических database leases — подтверждены контекстом. Дополнительные утверждения ответа также подтверждаются SEC-001, на который ссылаются.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.000303,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Указанные периоды — 30 дней для статических API keys и 1 час для динамических database leases — подтверждены контекстом. Дополнительные утверждения ответа также подтверждаются SEC-001, на который ссылаются.\"}"
+  },
+  "observations": [
+    {
+      "id": "2a8f4b7d9fd94ba3",
+      "traceId": "2a8f4b7d9fd94ba3bc1a34a6674f3067",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:27:54.379808+00:00",
+      "endTime": "2026-12-23T08:27:56.926228+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-19",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.546419499994954,
+      "input": "Judge RAG-19",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Указанные периоды — 30 дней для статических API keys и 1 час для динамических database leases — подтверждены контекстом. Дополнительные утверждения ответа также подтверждаются SEC-001, на который ссылаются.\"}"
+    },
+    {
+      "id": "e72f7d059e0f4286",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:27:54.380164+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_5fb81cc6-6e9e-41e5-8608-4e388bf72fd3"
+        },
+        {
+          "content": "{\"question\": \"Как часто ротируют статические API keys и динамические database leases в Vault?\", \"expected_facts\": [\"API keys 30 дней\", \"database leases 1 час\"], \"answer\": \"**Ротация секретов в Vault — по данным [SEC-001]:**\\n\\n| Тип секрета | Периодичность |\\n|---|---|\\n| Статические API keys | каждые **30 дней** |\\n| Database static credentials | каждые **30 дней** |\\n| OAuth client secrets | каждые 90 дней |\\n| JWT signing keys | каждые 90 дней |\\n| Динамические database leases | истекают через **1 час** (renewable lease) |\\n\\n**Как проходит ротация статики:** overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается [SEC-001].\\n\\n**Динамические credentials** выдаются через database secrets engine на 1 час с renewable lease; приложения обязаны корректно обновлять соединения при истечении lease, а renewal проверяется на staging с принудительным revoke [SEC-001].\\n\\n**Дополнительно:**\\n- При компрометации — отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования [SEC-001].\\n- При недоступности ротации временное исключение утверждает Security Lead максимум на 7 дней; тикет содержит владельца, срок и причину без самого секрета [SEC-001].\\n- Для каждого секрета хранится владелец, последний успешный rotation и следующий срок; политики пересматриваются ежеквартально [SEC-001].\\n- При массовой ротации избегайте одновременного перезапуска всех экземпляров [SEC-001].\\n\\nИсточник: [SEC-001]\", \"retrieved_context\": \"[SEC-001] Vault: управление секретами и периодичность ротации\\nлоги, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\nРотация: статические API keys каждые 30 дней, database static credentials каждые 30 дней, OAuth client secrets каждые 90 дней, JWT signing keys каждые 90 дней. Динамические database leases истекают через 1 час. Ротация проводится с overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается. При компрометации отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования. Не выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\n\\nHashiCorp Vault хранит статические секреты в KV v2, динамические PostgreSQL credentials выдаются через database secrets engine на срок 1 час с renewable lease. Приложения Kubernetes аутентифицируются service account JWT через Vault Kubernetes auth; у каждого namespace отдельная policy минимальных привилегий. Секреты передаются через Vault Agent templates в tmpfs, не как ConfigMap или аргументы команд. Запрещено записывать токены в git, логи, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\nНе выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\nАудит и аварийное восстановление. Vault audit device фиксирует HMAC значений, entity_id, path и result, хранение 365 дней. Unseal выполняется через KMS, recovery keys распределены между пятью хранителями, требуется три подписи. При отказе Vault проверьте vault status и leader, не создавайте новый кластер поверх существующего storage. Резервное копирование Raft snapshot ежедневно, проверка восстановления ежеквартально. При недоступности ротации временное исключение утверждает Security Lead максимум на семь дней; тикет содержит владельца, срок и причину без самого секрета. Приложения обязаны корректно обновлять соединения при истечении lease; renewal проверяется на staging с принудительным revoke. При массовой ротации избегайте одновременного перезапуска всех экземпляров. Для каждого секрета хранится ответственный владелец, последний успешный rotation и следующий срок.\\n[SEC-003] LLM prompt injection и редактирование PII\\nпредложением переформулировать инженерный вопрос, вызовы LLM и tools не производятся. Владелец AI Security ежемесячно обновляет тестовый набор атак.\\nPII redaction применяется до внешней LLM и до отправки трасс. Email, телефон, номер карты, access token и персональные идентификаторы заменяются маркерами [EMAIL], [PHONE], [CARD], [SECRET], [PERSON_ID]. Для карточек проверяют Luhn, для токенов — известные форматы и контекст. Нельзя отправлять сырые тикеты с клиентскими реквизитами. Логи сохраняют trace_id и хэш идентификатора для корреляции; исходный текст доступен только в защищённом хранилище с ограничением ролей. При обнаружении утечки уведомите Security on-call в течение 15 минут, остановите экспорт и отзовите ключи.\\n[SEC-002] Production RBAC и break-glass доступ\\n\\nОбычный production доступ предоставляется через SSO с MFA и role-based access control. SRE-reader имеет read-only kubectl get, describe, logs без доступа к secrets; deployer меняет workload только через CI/CD с approval. Database read-only роль ограничена представлениями без PII. Права выдаются на основании заявки владельца сервиса и проверяются раз в 90 дней. Общие аккаунты и постоянный cluster-admin запрещены, service accounts привязаны к отдельному workload. Владелец Security Operations хранит реестр ролей и согласований; увольнение инициирует отзыв доступа не позднее 4 часов.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\nлоги, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\nРотация: статические API keys каждые 30 дней, database static credentials каждые 30 дней, OAuth client secrets каждые 90 дней, JWT signing keys каждые 90 дней. Динамические database leases истекают через 1 час. Ротация проводится с overlap старого и нового значения 24 часа, canary проверяет авторизацию, затем старый секрет отзывается. При компрометации отозвать секрет в течение 15 минут, открыть SEV-1 и проверить аудит использования. Не выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\n\\nHashiCorp Vault хранит статические секреты в KV v2, динамические PostgreSQL credentials выдаются через database secrets engine на срок 1 час с renewable lease. Приложения Kubernetes аутентифицируются service account JWT через Vault Kubernetes auth; у каждого namespace отдельная policy минимальных привилегий. Секреты передаются через Vault Agent templates в tmpfs, не как ConfigMap или аргументы команд. Запрещено записывать токены в git, логи, тикеты и notebook outputs. Владелец Security Engineering проверяет политики ежеквартально и удаляет неиспользуемые роли через change process.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\nНе выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\nАудит и аварийное восстановление. Vault audit device фиксирует HMAC значений, entity_id, path и result, хранение 365 дней. Unseal выполняется через KMS, recovery keys распределены между пятью хранителями, требуется три подписи. При отказе Vault проверьте vault status и leader, не создавайте новый кластер поверх существующего storage. Резервное копирование Raft snapshot ежедневно, проверка восстановления ежеквартально. При недоступности ротации временное исключение утверждает Security Lead максимум на семь дней; тикет содержит владельца, срок и причину без самого секрета. Приложения обязаны корректно обновлять соединения при истечении lease; renewal проверяется на staging с принудительным revoke. При массовой ротации избегайте одновременного перезапуска всех экземпляров. Для каждого секрета хранится ответственный владелец, последний успешный rotation и следующий срок.\\n[PM-2026-03] Postmortem Auth: истёкший ключ подписи JWT\\nпроверял соответствие kid. Восстановление не требовало раскрытия private keys и не привело к компрометации. Security подтвердил целостность аудита.\\nМеры. Введён двухфазный rotation: publish JWKS за 24 часа, проверка всех регионов, затем switch signer; overlap 48 часов. Алерты expiry за 14, 7 и 1 день не подавляются общим maintenance. Добавлен synthetic verifier каждые 60 секунд с проверкой kid и срока ключа, CI блокирует переключение без подтверждения. Identity Engineering закончила меры 12 марта и провела rehearsal с просроченным тестовым ключом. Владелец dashboard добавил долю invalid_token по причинам и runbook revoke. На ежеквартальном security review проверяется rotation evidence. До исправления алерт отслеживал срок сертификата endpoint, но не срок ключа подписания. Теперь эти проверки независимы. В evidence pipeline сохраняет kid и время публикации, не выгружая содержимое закрытого ключа. Механизм отката использует только ещё действующий ключ.\\n[ARC-AUTH-001] Auth/SSO: OAuth2, OIDC и ротация JWT\\nобслуживает три региона, публичный endpoint защищён rate limit 60 запросов/мин на клиента. Владелец Identity Engineering ведёт реестр клиентов.\\nРотация ключей подписи выполняется каждые 90 дней в Vault Transit. Новый публичный ключ публикуется в JWKS за 24 часа до переключения, оба ключа доступны минимум 48 часов после переключения, старый private key выводится из использования. JWKS cache TTL 5 минут, при неизвестном kid разрешено одно немедленное обновление с backoff. До ротации проверяются synthetic login, refresh, logout и проверка подписи во всех регионах. Алерты о сроке ключа срабатывают за 14, 7 и 1 день. При компрометации выполняется аварийный revoke и принудительная повторная аутентификация.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_8e6b5a92-8809-4ea5-bb99-0d4adf3f62db"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Указанные периоды — 30 дней для статических API keys и 1 час для динамических database leases — подтверждены контекстом. Дополнительные утверждения ответа также подтверждаются SEC-001, на который ссылаются.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2615,
+        "output": 83,
+        "total": 2698
+      },
+      "costDetails": {
+        "total": 0.000303
+      },
+      "endTime": "2026-12-23T08:27:56.920994+00:00",
+      "traceId": "2a8f4b7d9fd94ba3bc1a34a6674f3067",
+      "parentObservationId": "2a8f4b7d9fd94ba3",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-19",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.54083604200423,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2540.83604200423
+      }
+    }
+  ]
+}

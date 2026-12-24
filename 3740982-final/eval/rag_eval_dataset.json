@@ -1,0 +1,482 @@
+[
+  {
+    "query_id": "RAG-01",
+    "category": "sla_policies",
+    "query": "Какие три уровня SLA предусмотрены и сколько минут простоя разрешено за 30 дней?",
+    "relevant_doc_ids": [
+      "SLA-001"
+    ],
+    "expected_facts": [
+      "Platinum 99.99% — 4.32 минуты",
+      "Gold 99.9% — 43.2 минуты",
+      "Silver 99.5% — 216 минут"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-02",
+    "category": "sla_policies",
+    "query": "Когда замораживаются релизы по error budget и при каком остатке снимается запрет?",
+    "relevant_doc_ids": [
+      "SLA-002"
+    ],
+    "expected_facts": [
+      "freeze при расходе 100%",
+      "снятие после расхода ниже 80% и выполнения действий"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-03",
+    "category": "sla_policies",
+    "query": "Какой service credit при нарушении Gold на 0.2 процентного пункта, какой максимальный кредит?",
+    "relevant_doc_ids": [
+      "SLA-003"
+    ],
+    "expected_facts": [
+      "10% месячной платы",
+      "максимум 25%"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-04",
+    "category": "sla_policies",
+    "query": "Сколько минут на ACK и обновления при SEV-1 и SEV-2?",
+    "relevant_doc_ids": [
+      "SLA-004"
+    ],
+    "expected_facts": [
+      "SEV-1 ACK 5 минут, обновления 15 минут",
+      "SEV-2 ACK 15 минут, обновления 30 минут"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-05",
+    "category": "sla_policies",
+    "query": "Какие окна и множители burn rate используются для быстрого и медленного алертов?",
+    "relevant_doc_ids": [
+      "SLA-002"
+    ],
+    "expected_facts": [
+      "14.4× на 5 минут и 1 час",
+      "6× на 30 минут и 6 часов"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-06",
+    "category": "sla_policies",
+    "query": "Когда плановое обслуживание исключают из расчёта доступности и когда принимается заявка на компенсацию?",
+    "relevant_doc_ids": [
+      "SLA-001",
+      "SLA-003"
+    ],
+    "expected_facts": [
+      "согласованное окно и уведомление за 72 часа",
+      "заявка в течение 30 календарных дней после периода"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-07",
+    "category": "runbooks",
+    "query": "PostgreSQL CPU 91% и replication lag 130 секунд: каковы пороги и что сделать с read replica?",
+    "relevant_doc_ids": [
+      "RB-PG-001"
+    ],
+    "expected_facts": [
+      "CPU >85% 5 минут",
+      "PGReplicationLag: lag >30 секунд дольше 3 минут",
+      "lag >120 секунд — SEV-2, запрет переключения чтения на реплику"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-08",
+    "category": "runbooks",
+    "query": "Как диагностировать Redis OOM, какие команды проверить и чем отличаются политики cache и session store?",
+    "relevant_doc_ids": [
+      "RB-REDIS-001"
+    ],
+    "expected_facts": [
+      "INFO memory, INFO stats, CONFIG GET maxmemory-policy",
+      "cache-only allkeys-lfu",
+      "sessions noeviction"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-09",
+    "category": "runbooks",
+    "query": "Какой порог ConsumerLagHigh и как проверить offsets группы Kafka?",
+    "relevant_doc_ids": [
+      "RB-KAFKA-001"
+    ],
+    "expected_facts": [
+      "lag >10000 на partition 5 минут или возраст >60 секунд",
+      "kafka-consumer-groups.sh --describe --group"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-10",
+    "category": "runbooks",
+    "query": "Что означают Kubernetes Exit code 137 и OOMKilled, какие команды для диагностики CrashLoopBackOff?",
+    "relevant_doc_ids": [
+      "RB-K8S-001"
+    ],
+    "expected_facts": [
+      "превышение лимита памяти",
+      "kubectl describe pod, kubectl logs --previous"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-11",
+    "category": "runbooks",
+    "query": "Как различить HTTP 502 и 504 у Ingress, какой proxy_read_timeout по умолчанию?",
+    "relevant_doc_ids": [
+      "RB-ING-001"
+    ],
+    "expected_facts": [
+      "502 отказ/неверный ответ upstream",
+      "504 таймаут ответа",
+      "30 секунд"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-12",
+    "category": "runbooks",
+    "query": "Какие показатели Redis памяти и eviction должны стабилизироваться после восстановления?",
+    "relevant_doc_ids": [
+      "RB-REDIS-001"
+    ],
+    "expected_facts": [
+      "память <75% maxmemory",
+      "eviction <10/с",
+      "hit rate >95%, p99 <5 мс, 15 минут"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-13",
+    "category": "architecture",
+    "query": "Как payments-api обеспечивает идемпотентность и атомарную публикацию billing.events.v1?",
+    "relevant_doc_ids": [
+      "ARC-PAY-001"
+    ],
+    "expected_facts": [
+      "Idempotency-Key 24 часа",
+      "payment и outbox в одной ACID транзакции",
+      "Kafka ключ payment_id"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-14",
+    "category": "architecture",
+    "query": "Каков срок жизни access и refresh токенов Auth/SSO, какой алгоритм подписи?",
+    "relevant_doc_ids": [
+      "ARC-AUTH-001"
+    ],
+    "expected_facts": [
+      "access 15 минут",
+      "refresh 7 суток с ротацией",
+      "RS256"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-15",
+    "category": "architecture",
+    "query": "Какая embedding модель, размерность и RRF используются в Search/RAG?",
+    "relevant_doc_ids": [
+      "ARC-RAG-001"
+    ],
+    "expected_facts": [
+      "multilingual-e5-small 384",
+      "query: и passage:",
+      "cosine Qdrant, BM25, RRF k=60"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-16",
+    "category": "architecture",
+    "query": "Какие порты OTLP и сколько обычных трасс сохраняет tail sampling?",
+    "relevant_doc_ids": [
+      "ARC-OBS-001"
+    ],
+    "expected_facts": [
+      "gRPC 4317, HTTP 4318",
+      "10% обычных, 100% ошибок и медленных >2 секунд"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-17",
+    "category": "architecture",
+    "query": "Какие пороги circuit breaker платёжного provider и как долго он открыт?",
+    "relevant_doc_ids": [
+      "ARC-PAY-001"
+    ],
+    "expected_facts": [
+      "20 ошибок подряд или 50% на 100 запросов",
+      "30 секунд"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-18",
+    "category": "architecture",
+    "query": "Каковы цели p95 retrieval и Recall@5 и когда откатывают новый embedding индекс?",
+    "relevant_doc_ids": [
+      "ARC-RAG-001"
+    ],
+    "expected_facts": [
+      "p95 retrieval <200 мс",
+      "Recall@5 ≥0.9",
+      "откат при снижении >0.03"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-19",
+    "category": "security",
+    "query": "Как часто ротируют статические API keys и динамические database leases в Vault?",
+    "relevant_doc_ids": [
+      "SEC-001"
+    ],
+    "expected_facts": [
+      "API keys 30 дней",
+      "database leases 1 час"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-20",
+    "category": "security",
+    "query": "Кто одобряет production break-glass и сколько живёт JIT роль?",
+    "relevant_doc_ids": [
+      "SEC-002"
+    ],
+    "expected_facts": [
+      "Incident Commander и Security on-call",
+      "60 минут, повторное одобрение для продления"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-21",
+    "category": "security",
+    "query": "Что делает LLM guardrail при prompt injection и когда происходит PII redaction?",
+    "relevant_doc_ids": [
+      "SEC-003"
+    ],
+    "expected_facts": [
+      "блокировка без вызовов LLM и tools",
+      "PII редактируется до внешней LLM и экспорта трасс"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-22",
+    "category": "security",
+    "query": "Как классифицируются incident timelines и PII, сколько хранится audit log?",
+    "relevant_doc_ids": [
+      "SEC-004"
+    ],
+    "expected_facts": [
+      "timelines Confidential",
+      "PII Restricted",
+      "audit 365 дней"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-23",
+    "category": "security",
+    "query": "Каковы пороги аудита при пропуске событий и требования к полноте полей?",
+    "relevant_doc_ids": [
+      "SEC-004"
+    ],
+    "expected_facts": [
+      "пропуск >60 секунд блокирует привилегированный доступ",
+      "полнота ≥99.9%"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-24",
+    "category": "security",
+    "query": "Как устроены unseal и резервное копирование Vault Raft?",
+    "relevant_doc_ids": [
+      "SEC-001"
+    ],
+    "expected_facts": [
+      "KMS unseal, три из пяти recovery keys",
+      "snapshot ежедневно, проверка восстановления ежеквартально"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-25",
+    "category": "postmortems",
+    "query": "Какова причина PM-2026-01 и MTTR исчерпания DB connection pool Payments?",
+    "relevant_doc_ids": [
+      "PM-2026-01"
+    ],
+    "expected_facts": [
+      "HPA и рост worker 4 до 12, исчерпан лимит 300",
+      "46 минут"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-26",
+    "category": "postmortems",
+    "query": "Что вызвало Redis failover storm в феврале и какой новый cluster-node-timeout?",
+    "relevant_doc_ids": [
+      "PM-2026-02"
+    ],
+    "expected_facts": [
+      "сетевой jitter, таймаут 1000 мс",
+      "5000 мс"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-27",
+    "category": "postmortems",
+    "query": "Почему истёк JWT signing key в марте и как исправили rotation?",
+    "relevant_doc_ids": [
+      "PM-2026-03"
+    ],
+    "expected_facts": [
+      "JWKS не опубликован до смены signer",
+      "публикация за 24 часа, overlap 48 часов"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-28",
+    "category": "postmortems",
+    "query": "Какое изменение max.poll.records вызвало Kafka rebalance в апреле, до какого значения откатили?",
+    "relevant_doc_ids": [
+      "PM-2026-04"
+    ],
+    "expected_facts": [
+      "1000, батч 340 секунд >300000 мс",
+      "до 200"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-29",
+    "category": "postmortems",
+    "query": "Какой бюджет соединений ввели после январского Payments postmortem и на какое max_connections?",
+    "relevant_doc_ids": [
+      "PM-2026-01"
+    ],
+    "expected_facts": [
+      "≤240 из 300"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-30",
+    "category": "postmortems",
+    "query": "Какие corrective actions сократили ложные Redis failover и Kafka rebalance?",
+    "relevant_doc_ids": [
+      "PM-2026-02",
+      "PM-2026-04"
+    ],
+    "expected_facts": [
+      "Redis timeout 5000 мс, запрет reshard при cluster_state != ok",
+      "Kafka max.poll.records 200, cooperative-sticky, static membership"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-31",
+    "category": "deployment",
+    "query": "Каковы этапы canary rollout по процентам и времени?",
+    "relevant_doc_ids": [
+      "DEP-001"
+    ],
+    "expected_facts": [
+      "5% 10 минут, 25% 15 минут, 50% 15 минут, 100% после gates"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-32",
+    "category": "deployment",
+    "query": "Как выполнить expand-contract миграцию без блокировки, какой lock_timeout?",
+    "relevant_doc_ids": [
+      "DEP-002"
+    ],
+    "expected_facts": [
+      "nullable колонка, CREATE INDEX CONCURRENTLY",
+      "lock_timeout 2s",
+      "dual-write, contract после 7 суток"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-33",
+    "category": "deployment",
+    "query": "Когда передают on-call смену и сколько времени выделено на handoff?",
+    "relevant_doc_ids": [
+      "DEP-003"
+    ],
+    "expected_facts": [
+      "понедельник 10:00 UTC",
+      "30 минут, смена 7 дней"
+    ],
+    "difficulty": "easy"
+  },
+  {
+    "query_id": "RAG-34",
+    "category": "deployment",
+    "query": "Какие пороги error rate и latency вызывают автоматический rollback canary?",
+    "relevant_doc_ids": [
+      "DEP-001"
+    ],
+    "expected_facts": [
+      "error rate >0.5 процентного пункта относительно baseline",
+      "p95 >120% baseline",
+      "три последовательных нарушения"
+    ],
+    "difficulty": "medium"
+  },
+  {
+    "query_id": "RAG-35",
+    "category": "deployment",
+    "query": "Каков размер backfill batch и при каких CPU/lag/lock wait нужно остановиться?",
+    "relevant_doc_ids": [
+      "DEP-002"
+    ],
+    "expected_facts": [
+      "1000 строк, пауза 100 мс",
+      "CPU >70%, lag >10 секунд, lock wait >2 секунд"
+    ],
+    "difficulty": "hard"
+  },
+  {
+    "query_id": "RAG-36",
+    "category": "deployment",
+    "query": "Как эскалировать при отсутствии ACK SEV-1 в handoff и когда нужна ротация инженеров?",
+    "relevant_doc_ids": [
+      "DEP-003"
+    ],
+    "expected_facts": [
+      "через 5 минут Secondary, через 10 SRE Lead",
+      "непрерывная работа >6 часов"
+    ],
+    "difficulty": "hard"
+  }
+]

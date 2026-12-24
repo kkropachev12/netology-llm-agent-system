@@ -1,0 +1,87 @@
+{
+  "id": "bfee50787a8c475796653039d0b71628",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:29:00.194786+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-29",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-29",
+  "output": "{\"faithfulness\":0.9,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ключевой факт — бюджет ≤240 при max_connections 300 — подтверждён контекстом. Дополнительные детали о semaphore, алерте, CI, проверке 5 февраля и архитектурном бюджете также подтверждены. Ссылки указывают на документы, подтверждающие связанные утверждения.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0003082,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":0.9,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ключевой факт — бюджет ≤240 при max_connections 300 — подтверждён контекстом. Дополнительные детали о semaphore, алерте, CI, проверке 5 февраля и архитектурном бюджете также подтверждены. Ссылки указывают на документы, подтверждающие связанные утверждения.\"}"
+  },
+  "observations": [
+    {
+      "id": "bfee50787a8c4757",
+      "traceId": "bfee50787a8c475796653039d0b71628",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:29:00.194786+00:00",
+      "endTime": "2026-12-23T08:29:02.427225+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-29",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 2.2324479169983533,
+      "input": "Judge RAG-29",
+      "output": "{\"faithfulness\":0.9,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ключевой факт — бюджет ≤240 при max_connections 300 — подтверждён контекстом. Дополнительные детали о semaphore, алерте, CI, проверке 5 февраля и архитектурном бюджете также подтверждены. Ссылки указывают на документы, подтверждающие связанные утверждения.\"}"
+    },
+    {
+      "id": "2bcc5ffc06734d51",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:29:00.195068+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_4d7e3bfb-c73a-4d35-ac91-af498ecdd345"
+        },
+        {
+          "content": "{\"question\": \"Какой бюджет соединений ввели после январского Payments postmortem и на какое max_connections?\", \"expected_facts\": [\"≤240 из 300\"], \"answer\": \"После январского postmortem Payments (PM-2026-01) ввели **глобальный бюджет соединений: суммарные пулы ≤ 240 при `max_connections` = 300** (сам `max_connections` не поднимали — попытку увеличить его DBA отклонила из-за риска по памяти).\\n\\nЧто именно добавили [PM-2026-01]:\\n- admission check `total pools ≤ 240` при `max_connections 300`;\\n- распределённый semaphore;\\n- алерт `pool utilization > 80%` в течение 3 минут;\\n- CI-запрет менять concurrency без расчёта budget;\\n- dashboard waiting connections и нагрузочный сценарий на 10 replicas.\\n\\nТекущая архитектура подтверждает те же цифры: PgBouncer `pool_size 40` на экземпляр, общий DB budget 240 из `max_connections 300` [ARC-PAY-001].\\n\\nПроверка 5 февраля (повторный fault injection) показала zero waiting при пиковой нагрузке и p95 < 350 мс [PM-2026-01].\", \"retrieved_context\": \"[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n\\n14 января 2026 с 09:12 до 09:58 UTC payments-api пережил SEV-1 продолжительностью 46 минут. В пике 72% POST /v1/payments возвращали 503, отсутствует потеря платежных записей благодаря idempotency и outbox. Trigger — релиз 2.14.0, увеличивший число worker с 4 до 12 на pod при росте replicas с 6 до 10. PgBouncer waiting достиг 184, PostgreSQL max_connections 300 был исчерпан. Алерт failed payments сработал через 2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\nВременная шкала и первопричина. В 09:23 команда обнаружила ошибки timeout acquiring connection, в 09:30 откатила replicas с 10 до 6, в 09:41 вернула worker concurrency 4 и ограничила pool_size 40. В 09:43 waiting снизился до нуля, после 15 минут стабильной работы инцидент закрыт. Причина — отсутствие глобального budget соединений при HPA и неучтённое умножение pool на процессы. Попытка увеличить max_connections в ходе диагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\n[PM-2026-04] Postmortem Kafka: задержка из-за partition rebalance\\nrebalances. Алерт ConsumerLagHigh пришёл в 12:15, владелец Streaming Platform подтвердил, что brokers healthy и under-replicated partitions равно нулю.\\nВременная шкала. В 12:20 команда остановила дальнейший rollout, в 12:25 снизила max.poll.records до 200 и откатила consumer image, в 12:31 включила cooperative-sticky assignment с static membership. Lag начал устойчиво снижаться, в 12:38 возраст сообщения <10 секунд, в 12:48 закрыт инцидент. Причина — отсутствие нагрузочных тестов с медленным downstream и полное перераспределение partitions при каждом превышении poll interval. Reset offsets не использовался; сверка ledger подтвердила отсутствие потерь и повторных начислений.\\n[PM-2026-04] Postmortem Kafka: задержка из-за partition rebalance\\n\\n9 апреля 2026 с 12:10 до 12:48 UTC billing-events consumer group испытала SEV-2, MTTR 38 минут. Lag вырос до 420000 сообщений, максимальный возраст 11 минут, начисления задерживались без потери данных. Trigger — rollout consumer 3.8.1 с eager assignor и увеличенным max.poll.records до 1000. Обработка батча заняла до 340 секунд при max.poll.interval.ms 300000, вызвав непрерывные rebalances. Алерт ConsumerLagHigh пришёл в 12:15, владелец Streaming Platform подтвердил, что brokers healthy и under-replicated partitions равно нулю.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\nВременная шкала и первопричина. В 09:23 команда обнаружила ошибки timeout acquiring connection, в 09:30 откатила replicas с 10 до 6, в 09:41 вернула worker concurrency 4 и ограничила pool_size 40. В 09:43 waiting снизился до нуля, после 15 минут стабильной работы инцидент закрыт. Причина — отсутствие глобального budget соединений при HPA и неучтённое умножение pool на процессы. Попытка увеличить max_connections в ходе диагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\nдиагностики была отклонена DBA из-за риска памяти. Тесты нагрузочного стенда использовали только два pod и не выявили насыщение.\\nДействия. Владелец Payments Engineering добавил admission check total pools ≤240 при max_connections 300, распределённый semaphore и алерт pool utilization >80% в течение 3 минут. Database Reliability добавила dashboard waiting connections и нагрузочный сценарий на 10 replicas до 28 января. CI запрещает менять concurrency без расчёта budget. Повторный fault injection 5 февраля подтвердил zero waiting при пиковой нагрузке и p95 <350 мс. Postmortem опубликован 19 января; владельцы проверяют выполнение еженедельно. Урок — проверять системные лимиты при масштабировании, даже если CPU каждого pod низок. Дополнительно в тесте проверили graceful shutdown каждого worker: соединения закрываются до завершения pod, а PgBouncer освобождает slot. При недоступности базы приложение ограничивает очередь до 100 запросов, чтобы предотвратить каскадный рост latency.\\n[PM-2026-01] Postmortem Payments: исчерпание DB connection pool\\n\\n14 января 2026 с 09:12 до 09:58 UTC payments-api пережил SEV-1 продолжительностью 46 минут. В пике 72% POST /v1/payments возвращали 503, отсутствует потеря платежных записей благодаря idempotency и outbox. Trigger — релиз 2.14.0, увеличивший число worker с 4 до 12 на pod при росте replicas с 6 до 10. PgBouncer waiting достиг 184, PostgreSQL max_connections 300 был исчерпан. Алерт failed payments сработал через 2 минуты, Incident Commander назначен в 09:18. Estimated revenue impact 690000 рублей; причина была подтверждена по графикам соединений.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nпосле оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\nВосстановление. Не повышайте max_connections вслепую; проверьте PgBouncer active/waiting и лимит 80% соединений. Для failover убедитесь, что replay_lag <5 секунд и есть резервная копия, согласуйте с Incident Commander. После устранения причины CPU должен быть <65%, lag <5 секунд, очередь соединений равна нулю в течение 15 минут. Выполните проверку чтения и записи на синтетическом заказе, сравните p95 транзакций с базовой линией. Сохраните графики CPU, pg_stat_activity без текста персональных запросов и историю действий. Если восстановление не подтверждено за 20 минут, эскалируйте руководителю Database Reliability. При обнаружении роста temp_files проверьте work_mem и наличие сортировок на диске, сопоставив это с I/O saturation. Для анализа статистики используйте короткие выборки и ограничение statement_timeout до пяти секунд. Индексы создаются только после контроля плана запроса на копии данных.\\n[ARC-PAY-001] Архитектура Billing и Payments\\nevent_id. Платёжный шлюз подключён через отдельный adapter; PAN и CVV не попадают во внутреннюю базу. Владелец Payments Engineering.\\nНадёжность. Цель Platinum 99.99%, p95 создания платежа <350 мс, timeout внешнего provider 2 секунды. Circuit breaker открывается на 30 секунд после 20 ошибок подряд либо 50% ошибок на 100 запросов. Повторяются только идемпотентные операции с backoff 100, 300 и 900 мс. PgBouncer имеет pool_size 40 на экземпляр, общий DB budget 240 из max_connections 300. Redis хранит краткосрочный cache статусов с TTL 60 секунд, источник истины — PostgreSQL. При задержке Kafka выдаётся предварительный статус pending, reconciliation worker сверяет provider каждые 5 минут.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_e38a2b87-58f7-496e-88cd-206993cef4eb"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":0.9,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Ключевой факт — бюджет ≤240 при max_connections 300 — подтверждён контекстом. Дополнительные детали о semaphore, алерте, CI, проверке 5 февраля и архитектурном бюджете также подтверждены. Ссылки указывают на документы, подтверждающие связанные утверждения.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 2592,
+        "output": 98,
+        "total": 2690
+      },
+      "costDetails": {
+        "total": 0.0003082
+      },
+      "endTime": "2026-12-23T08:29:02.415673+00:00",
+      "traceId": "bfee50787a8c475796653039d0b71628",
+      "parentObservationId": "bfee50787a8c4757",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openrouter-RAG-29",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 2.2206300420002663,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 2220.6300420002663
+      }
+    }
+  ]
+}

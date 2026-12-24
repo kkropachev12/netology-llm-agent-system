@@ -1,0 +1,87 @@
+{
+  "id": "46d5b0a58fe74a4c858dbf2a030f8424",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:24:49.591843+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-35",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-35",
+  "output": "{\"faithfulness\":0.95,\"correctness\":0.5,\"citation_grounding\":1.0,\"rationale\":\"Ссылкой [RB-PG-001] подтверждены приведённые пороги CPU и replication lag, а также проверка блокировок через pg_locks. Контекст не содержит размера backfill batch, паузы или порога lock wait; ответ верно отмечает отсутствие этих данных, но не сообщает ожидаемые значения 1000 строк, 100 мс и lock wait >2 секунд.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001994,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":0.95,\"correctness\":0.5,\"citation_grounding\":1.0,\"rationale\":\"Ссылкой [RB-PG-001] подтверждены приведённые пороги CPU и replication lag, а также проверка блокировок через pg_locks. Контекст не содержит размера backfill batch, паузы или порога lock wait; ответ верно отмечает отсутствие этих данных, но не сообщает ожидаемые значения 1000 строк, 100 мс и lock wait >2 секунд.\"}"
+  },
+  "observations": [
+    {
+      "id": "46d5b0a58fe74a4c",
+      "traceId": "46d5b0a58fe74a4c858dbf2a030f8424",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:24:49.591843+00:00",
+      "endTime": "2026-12-23T08:24:51.298574+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-35",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.7067349160060985,
+      "input": "Judge RAG-35",
+      "output": "{\"faithfulness\":0.95,\"correctness\":0.5,\"citation_grounding\":1.0,\"rationale\":\"Ссылкой [RB-PG-001] подтверждены приведённые пороги CPU и replication lag, а также проверка блокировок через pg_locks. Контекст не содержит размера backfill batch, паузы или порога lock wait; ответ верно отмечает отсутствие этих данных, но не сообщает ожидаемые значения 1000 строк, 100 мс и lock wait >2 секунд.\"}"
+    },
+    {
+      "id": "f3ec684be73045a3",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:24:49.592156+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_757e141e-a0d4-494d-8038-4170b4a90800"
+        },
+        {
+          "content": "{\"question\": \"Каков размер backfill batch и при каких CPU/lag/lock wait нужно остановиться?\", \"expected_facts\": [\"1000 строк, пауза 100 мс\", \"CPU >70%, lag >10 секунд, lock wait >2 секунд\"], \"answer\": \"В найденных runbook’ах **нет размера backfill batch и порогов lock wait**. Поэтому точные значения для них подтвердить не могу.\\n\\nДля PostgreSQL указаны сигналы остановиться и проверить нагрузку: **CPU >85% дольше 5 минут** или **replication lag >30 секунд дольше 3 минут**. При lag **>120 секунд** требуется SEV-2; не переключайте чтение на эту реплику. Проверяйте блокировки и владельца блокирующей транзакции через `pg_locks` [RB-PG-001].\\n\\nРазмер батча и допустимый lock wait нужно уточнить в runbook конкретного backfill или у владельца сервиса.\", \"retrieved_context\": \"[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\n\\nДиагностика PostgreSQL. Алерт PGHighCPU возникает при CPU >85% дольше 5 минут, PGReplicationLag — при lag >30 секунд дольше 3 минут. Откройте Grafana PostgreSQL Overview, сравните iowait, число активных соединений, transaction rate и slow queries. Выполните SELECT pid, now()-query_start AS age, wait_event, state FROM pg_stat_activity WHERE state <> 'idle'; затем проверьте pg_stat_statements по total_exec_time. Не сбрасывайте статистику и не выполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nбез согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\nПроверка. Lag должен уменьшаться не менее 1000 сообщений/мин, затем быть <1000 на partition и возраст <10 секунд на протяжении 15 минут. Проверьте число rebalance <1 за 10 минут, отсутствие ошибок commit и duplicate events. Сверьте количество обработанных billing событий с producer counters, проверьте DLQ и задержку end-to-end. При lag >100000 либо возрасте >10 минут назначьте SEV-2 и эскалируйте владельцу потока. Зафиксируйте начальный и конечный offsets, изменения consumer config и графики. Capacity review включает план роста partitions и бюджет времени обработки. Если consumer group использует transactional processing, проверьте read_committed и lag относительно last stable offset. Длинные транзакции producer могут выглядеть как отставание потребителя. При реконфигурации убедитесь, что все участники группы поддерживают совместимый протокол assignment и не меняют group ID.\\n[RB-PG-001] PostgreSQL: высокий CPU и отставание репликации\\nвыполняйте EXPLAIN ANALYZE тяжёлых production-запросов. Проверяйте блокировки через pg_locks и владельца блокирующей транзакции. Владелец инцидента — Database Reliability.\\nРепликация. SELECT application_name, state, replay_lag, pg_wal_lsn_diff(pg_current_wal_lsn(), replay_lsn) FROM pg_stat_replication; сравните отставание в байтах и времени. Lag >120 секунд требует SEV-2 и запрета переключения чтения на эту реплику. Проверьте свободное место WAL (минимум 20%), сеть и I/O диска реплики. Если растёт число долгих транзакций, согласуйте отмену конкретного запроса с владельцем: SELECT pg_cancel_backend(pid); завершение соединения допустимо только после оценки незавершённой транзакции. При saturation pool уменьшите concurrency приложения, при недоступности реплики снимите её из read endpoint.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\nравномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\\nМитигация. Увеличивайте число consumers до числа partitions, поскольку дополнительные consumers будут простаивать. Для горячей partition проверьте распределение ключей, при необходимости согласуйте новую схему partitioning с владельцем. Если обработка батча превышает max.poll.interval.ms (300000), уменьшите max.poll.records до 200 и проверьте внешние таймауты. Используйте cooperative-sticky assignment и static membership group.instance.id, чтобы уменьшить rebalance. Не выполняйте reset-offsets без согласования бизнеса: возможна потеря или дублирование событий. Для временного backlog включите ограничение producer traffic в некритических потоках.\\n[RB-KAFKA-001] Kafka: consumer lag и rebalance\\n\\nConsumerLagHigh возникает при lag >10000 сообщений на partition в течение 5 минут либо возраст старейшего сообщения >60 секунд. Выполните kafka-consumer-groups.sh --bootstrap-server broker:9092 --describe --group billing-events; сравните CURRENT-OFFSET, LOG-END-OFFSET и LAG по partition. Проверьте consumer throughput, время обработки, ошибки downstream и число rebalance. Если отстаёт одна partition, вероятен skew ключей; если все равномерно — недостаточная производительность группы. Проверьте under_replicated_partitions и состояние брокеров. Владелец Streaming Platform собирает показатели до изменения конфигурации.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_4f02b0f8-5df8-4dfd-a950-0f3b28ba65d5"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":0.95,\"correctness\":0.5,\"citation_grounding\":1.0,\"rationale\":\"Ссылкой [RB-PG-001] подтверждены приведённые пороги CPU и replication lag, а также проверка блокировок через pg_locks. Контекст не содержит размера backfill batch, паузы или порога lock wait; ответ верно отмечает отсутствие этих данных, но не сообщает ожидаемые значения 1000 строк, 100 мс и lock wait >2 секунд.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1414,
+        "output": 116,
+        "total": 1530
+      },
+      "costDetails": {
+        "total": 0.0001994
+      },
+      "endTime": "2026-12-23T08:24:51.286507+00:00",
+      "traceId": "46d5b0a58fe74a4c858dbf2a030f8424",
+      "parentObservationId": "46d5b0a58fe74a4c",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-35",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.6943804580005235,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1694.3804580005235
+      }
+    }
+  ]
+}

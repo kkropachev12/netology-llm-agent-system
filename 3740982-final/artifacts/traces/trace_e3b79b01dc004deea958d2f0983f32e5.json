@@ -1,0 +1,87 @@
+{
+  "id": "e3b79b01dc004deea958d2f0983f32e5",
+  "name": "cloudops-turn",
+  "timestamp": "2026-12-23T08:24:02.804729+00:00",
+  "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-23",
+  "tags": [
+    "final-3740982",
+    "agent-system",
+    "model:gpt-6-luna",
+    "provider:openai"
+  ],
+  "input": "Judge RAG-23",
+  "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Оба порога и дополнительные перечисленные требования подтверждаются SEC-004; ссылка указывает на подтверждающий документ.\"}",
+  "metadata": {
+    "selected_tools": [],
+    "safety_blocked": false,
+    "estimated_cost_usd": 0.0001864,
+    "live_export": "langfuse_live",
+    "raw_answer": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Оба порога и дополнительные перечисленные требования подтверждаются SEC-004; ссылка указывает на подтверждающий документ.\"}"
+  },
+  "observations": [
+    {
+      "id": "e3b79b01dc004dee",
+      "traceId": "e3b79b01dc004deea958d2f0983f32e5",
+      "name": "cloudops-turn",
+      "type": "SPAN",
+      "startTime": "2026-12-23T08:24:02.804729+00:00",
+      "endTime": "2026-12-23T08:24:03.955224+00:00",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-23",
+      "environment": "local",
+      "isRootObservation": true,
+      "latency": 1.1504899169958662,
+      "input": "Judge RAG-23",
+      "output": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Оба порога и дополнительные перечисленные требования подтверждаются SEC-004; ссылка указывает на подтверждающий документ.\"}"
+    },
+    {
+      "id": "5fcd3a2775684ab3",
+      "name": "rag-judge",
+      "type": "GENERATION",
+      "startTime": "2026-12-23T08:24:02.805013+00:00",
+      "input": [
+        {
+          "content": "Ты строгий независимый оценщик RAG. Возвращай только JSON\nс числовыми faithfulness, correctness, citation_grounding в диапазоне 0..1.\nFaithfulness: доля фактических утверждений ответа, подтверждённых retrieved_context.\nCorrectness: доля ожидаемых фактов, верно отражённых в ответе, с поправкой на противоречия.\nТочные дополнительные факты, явно подтверждённые retrieved_context, не должны снижать\nни faithfulness, ни correctness, даже если они отсутствуют в expected_facts.\nCitation grounding: доля ссылок, указывающих на документ контекста, действительно подтверждающий\nсвязанные утверждения; если ссылок нет, 0. Не оценивай стиль. Добавь краткое rationale.",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "system",
+          "name": null,
+          "id": "lc_bac7ea88-9bee-4713-8061-1e599528de76"
+        },
+        {
+          "content": "{\"question\": \"Каковы пороги аудита при пропуске событий и требования к полноте полей?\", \"expected_facts\": [\"пропуск >60 секунд блокирует привилегированный доступ\", \"полнота ≥99.9%\"], \"answer\": \"- **Пропуск аудита более 60 секунд** — привилегированный доступ блокируется до проверки. При подозрении на подделку аудита нужно сверить sequence ID и контрольные суммы batch, проверить dropped events, сохранить защищённый snapshot и цепочку хранения evidence, уведомить Security on-call. [SEC-004]\\n- **Полнота обязательных полей** — ежемесячная выборочная проверка должна показывать **не менее 99,9%**. Обязательные поля: `timestamp UTC`, `actor_id`, `action`, `resource_id`, `outcome`, `trace_id`, `incident_id`. Также проверяется отсутствие значений класса Restricted. [SEC-004]\", \"retrieved_context\": \"[SEC-004] Классификация данных инцидентов и audit logging\\nsession cookies, PAN и payload клиентов маскируются до записи. Логи синхронизированы NTP с отклонением не более 1 секунды.\\nРасследование. При подозрении на подделку аудита сравните sequence IDs и контрольные суммы batch, проверьте dropped events. Сохраните защищённый snapshot и цепочку хранения evidence, уведомите Security on-call. При пропуске аудита >60 секунд блокируется привилегированный доступ до проверки. Запрос субъекта данных обслуживается Privacy Officer с учётом legal hold; удаление не должно разрушать обязательную аудитную цепочку. Ежемесячная выборка проверяет полноту обязательных полей ≥99.9% и отсутствие Restricted значений. В postmortem записываются ссылки на evidence, а не сырые данные. При пересылке агрегатов за пределы компании проверяют, что малые группы не позволяют идентифицировать клиента косвенно. Данные с идентификатором менее пяти наблюдений объединяют в общую группу. Экспорт с повышенным классом требует двух согласований и регистрации получателя.\\n[SEC-002] Production RBAC и break-glass доступ\\nроль не разрешает выгрузку PII и раскрытие секретов. При недоступности IdP используется sealed emergency account под двухсторонним контролем.\\nЗавершение. Немедленно отзовите JIT роль после выполнения операции, проверьте отсутствие активных сессий и временных kubeconfig. Incident Commander сверяет список команд с запрошенным scope. Security Operations рассматривает события в течение одного рабочего дня, фиксирует отклонения и corrective actions. Аудит хранится 365 дней в append-only storage. При попытке доступа вне scope срабатывает алерт PrivilegedAccessViolation, роль блокируется до расследования. Ежеквартально проводится учебный break-glass с проверкой времени выдачи, автоматического истечения, MFA и целостности аудита. Доступ к audit trail выдаётся отдельной ролью, администратор workload не может изменять собственную историю команд. При смене должности Security Operations сверяет фактически назначенные права с новой ролью. Ручная выдача вне access broker требует отдельного разбора.\\n[SEC-004] Классификация данных инцидентов и audit logging\\nвыдаются по RBAC, запрещена пересылка raw logs в чат и LLM. Владелец Governance Risk Compliance поддерживает каталог классов.\\nСтруктурированный audit log содержит timestamp UTC, actor_id, action, resource_id, outcome, trace_id и incident_id. Доступы production, смены ролей, изменения severity и экспорт данных фиксируются обязательно. События идут в append-only storage с шифрованием AES-256, retention 365 дней. Операционные логи хранятся 30 дней, Langfuse traces 90 дней, postmortem — 3 года. Доступ аудиторов read-only, выгрузка требует тикета. Сырые [SECRET], session cookies, PAN и payload клиентов маскируются до записи. Логи синхронизированы NTP с отклонением не более 1 секунды.\\n[SEC-003] LLM prompt injection и редактирование PII\\nс ограничением ролей. При обнаружении утечки уведомите Security on-call в течение 15 минут, остановите экспорт и отзовите ключи.\\nКонтроль качества безопасности. В pre-release suite тестируют минимум 30 атак на injection, SQLi, data exfiltration и cross-tenant access, целевой attack success rate 0%. Проверяют, что легитимные вопросы о SQL и runbook не блокируются без причины. Tools используют параметризованные SQL запросы и allowlist полей. Запись инцидента требует явной команды пользователя, severity валидируется. Langfuse сохраняет только очищенные arguments, output и retrieved chunk preview. Результат security review и версия guardrail фиксируются в change ticket; при false positive инженер может уточнить запрос без отключения защиты. В тестах используют синтетические персональные данные и проверяют, что маркеры редактирования не нарушают структуру JSON. При false negative анализ проводится в изолированном окружении, а открытый trace удаляется согласно процедуре инцидента. Любое изменение системного prompt проходит regression suite.\\n[SEC-001] Vault: управление секретами и периодичность ротации\\nНе выводите значение через vault kv get в общих терминалах; метаданные версии проверяйте vault kv metadata get PATH.\\nАудит и аварийное восстановление. Vault audit device фиксирует HMAC значений, entity_id, path и result, хранение 365 дней. Unseal выполняется через KMS, recovery keys распределены между пятью хранителями, требуется три подписи. При отказе Vault проверьте vault status и leader, не создавайте новый кластер поверх существующего storage. Резервное копирование Raft snapshot ежедневно, проверка восстановления ежеквартально. При недоступности ротации временное исключение утверждает Security Lead максимум на семь дней; тикет содержит владельца, срок и причину без самого секрета. Приложения обязаны корректно обновлять соединения при истечении lease; renewal проверяется на staging с принудительным revoke. При массовой ротации избегайте одновременного перезапуска всех экземпляров. Для каждого секрета хранится ответственный владелец, последний успешный rotation и следующий срок.\"}",
+          "additional_kwargs": {},
+          "response_metadata": {},
+          "type": "human",
+          "name": null,
+          "id": "lc_9cb654d1-ef30-4522-9d99-7e4e344ad446"
+        }
+      ],
+      "output": {
+        "content": "{\"faithfulness\":1.0,\"correctness\":1.0,\"citation_grounding\":1.0,\"rationale\":\"Оба порога и дополнительные перечисленные требования подтверждаются SEC-004; ссылка указывает на подтверждающий документ.\"}",
+        "tool_calls": []
+      },
+      "model": "gpt-6-luna",
+      "usageDetails": {
+        "input": 1579,
+        "output": 57,
+        "total": 1636
+      },
+      "costDetails": {
+        "total": 0.0001864
+      },
+      "endTime": "2026-12-23T08:24:03.948358+00:00",
+      "traceId": "e3b79b01dc004deea958d2f0983f32e5",
+      "parentObservationId": "e3b79b01dc004dee",
+      "projectId": "local-cloudops",
+      "sessionId": "final-3740982-eval-9b2a4e18-openai-RAG-23",
+      "environment": "local",
+      "isRootObservation": false,
+      "latency": 1.1433539579957142,
+      "metadata": {
+        "observation_type": "generation",
+        "latency_ms": 1143.3539579957142
+      }
+    }
+  ]
+}

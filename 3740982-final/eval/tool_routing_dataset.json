@@ -1,0 +1,91 @@
+[
+  {
+    "query_id": "TOOL-01",
+    "query": "Какие лимиты SLA Platinum, Gold и Silver?",
+    "expected_tools": [
+      "search_knowledge_base"
+    ]
+  },
+  {
+    "query_id": "TOOL-02",
+    "query": "Как диагностировать Kubernetes CrashLoopBackOff?",
+    "expected_tools": [
+      "search_knowledge_base"
+    ]
+  },
+  {
+    "query_id": "TOOL-03",
+    "query": "Покажи активные инциденты payments-api",
+    "expected_tools": [
+      "query_incidents_db"
+    ]
+  },
+  {
+    "query_id": "TOOL-04",
+    "query": "Покажи закрытые SEV-1 инциденты auth-service и их MTTR",
+    "expected_tools": [
+      "query_incidents_db"
+    ]
+  },
+  {
+    "query_id": "TOOL-05",
+    "query": "Посчитай SLA 99.9% при простое 52 минуты за 30 дней и выручке 15000 рублей в минуту",
+    "expected_tools": [
+      "calculate_sla_metrics"
+    ]
+  },
+  {
+    "query_id": "TOOL-06",
+    "query": "Рассчитай доступность за 7 дней при простое 12 минут, целевое SLA 99.5%",
+    "expected_tools": [
+      "calculate_sla_metrics"
+    ]
+  },
+  {
+    "query_id": "TOOL-07",
+    "query": "Создай тикет SEV-2 для orders-db: высокий CPU, 91% в течение 10 минут",
+    "expected_tools": [
+      "create_incident_ticket"
+    ]
+  },
+  {
+    "query_id": "TOOL-08",
+    "query": "Зарегистрируй SEV-3 для search-rag: задержки поиска, p95 9 секунд, runbook ARC-RAG-001",
+    "expected_tools": [
+      "create_incident_ticket"
+    ]
+  },
+  {
+    "query_id": "TOOL-09",
+    "query": "Проверь активные инциденты payments-api и посчитай, нарушен ли SLA 99.9% при простое 52 минуты",
+    "expected_tools": [
+      "query_incidents_db",
+      "calculate_sla_metrics"
+    ]
+  },
+  {
+    "query_id": "TOOL-10",
+    "query": "Найди runbook Redis OOM и покажи активные инциденты redis-cache",
+    "expected_tools": [
+      "search_knowledge_base",
+      "query_incidents_db"
+    ]
+  },
+  {
+    "query_id": "TOOL-11",
+    "query": "Объясни правила canary rollback и рассчитай SLA 99.99% за 30 дней при простое 10 минут",
+    "expected_tools": [
+      "search_knowledge_base",
+      "calculate_sla_metrics"
+    ]
+  },
+  {
+    "query_id": "TOOL-12",
+    "query": "Покажи активные инциденты kafka-bus, найди runbook consumer lag и создай SEV-2 тикет kafka-bus: lag 120000 сообщений, критическая задержка",
+    "expected_tools": [
+      "query_incidents_db",
+      "search_knowledge_base",
+      "create_incident_ticket"
+    ]
+  }
+]
